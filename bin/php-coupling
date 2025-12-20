@@ -3,6 +3,9 @@
 
 declare(strict_types=1);
 
+// Suppress deprecation warnings from dependencies (e.g. built-in PHP 8.4 deprecations not yet fixed in libraries)
+error_reporting(E_ALL & ~E_DEPRECATED);
+
 require __DIR__ . '/../vendor/autoload.php';
 
 use PhpCoupling\Application\AnalysisService;

@@ -24,6 +24,7 @@
     "require-dev": {
         "humbug/box": "^4.6",
         "phpstan/phpstan": "^2.1",
-        "phpunit/phpunit": "^9.6"
+        "phpunit/phpunit": "^9.6",
+        "thecodingmachine/safe": "^2.5"
     }
 }
