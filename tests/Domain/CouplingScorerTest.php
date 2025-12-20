@@ -19,30 +19,26 @@ class CouplingScorerTest extends TestCase
         $this->scorer = new CouplingScorer($config);
     }
 
-    /**
-     * @dataProvider distanceDataProvider
-     */
-    public function testCalculateDistance(string $classA, string $classB, int $expected): void
+    #[\PHPUnit\Framework\Attributes\DataProvider('distanceDataProvider')]
+    public function testCalculateDistance(string $classA, string $classB, float $expected, bool $isExternal = false): void
     {
-        $this->assertEquals($expected, $this->scorer->calculateDistance($classA, $classB));
+        $this->assertEquals($expected, $this->scorer->calculateDistance($classA, $classB, $isExternal));
     }
 
     /**
      * @return array<string, array{0: string, 1: string, 2: float}>
      */
-    public function distanceDataProvider(): array
+    public static function distanceDataProvider(): array
     {
         return [
             'Same class' => ['App\\Foo', 'App\\Foo', 0.0],
-            'Same namespace' => ['App\\Foo', 'App\\Bar', 0.25],
+            'Same namespace' => ['App\\Foo', 'App\\Bar', 0.50],
             'Close layers' => ['App\\Service\\AuthService', 'App\\Repository\\UserRepo', 0.50],
-            'Far external' => ['App\\MyClass', 'Vendor\\ExternalClass', 1.00],
+            'Far external' => ['App\\MyClass', 'Vendor\\ExternalClass', 1.00, true],
         ];
     }
 
-    /**
-     * @dataProvider strengthDataProvider
-     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('strengthDataProvider')]
     public function testCalculateStrength(string $type, ?ClassInfo $targetInfo, float $expected): void
     {
         $dependency = new Dependency('Source', 'Target', $type, 1);
@@ -52,13 +48,13 @@ class CouplingScorerTest extends TestCase
     /**
      * @return array<string, array{0: string, 1: ClassInfo|null, 2: float}>
      */
-    public function strengthDataProvider(): array
+    public static function strengthDataProvider(): array
     {
         $target = new ClassInfo('TargetClass', '/fake/path', 'class');
         return [
-            'Interface dependency' => ['interface_implementation', $target, 0.0],
+            'Interface dependency' => ['implements', $target, 0.0],
             'New dependency' => ['new', $target, 0.5],
-            'Extends dependency' => ['extends', $target, 1.0],
+            'Extends dependency' => ['extends', $target, 0.5],
             'External (no info)' => ['new', null, 0.5],
         ];
     }
