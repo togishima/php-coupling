@@ -40,6 +40,9 @@ class ClassMapCollector
     {
         try {
             $code = file_get_contents($filePath);
+            if ($code === false) {
+                return;
+            }
             $stmts = $this->parser->parse($code);
 
             if ($stmts === null) {

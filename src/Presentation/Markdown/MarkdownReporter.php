@@ -27,6 +27,9 @@ class MarkdownReporter implements ReporterInterface
         echo "### 📦 Component: $groupName\n\n";
     }
 
+    /**
+     * @param array<string, mixed> $res
+     */
     public function printRow(array $res): void
     {
         $source = $this->formatClassName($res['source'], 55);
@@ -75,6 +78,9 @@ class MarkdownReporter implements ReporterInterface
         return implode('\\', $abbreviatedParts) . '\\' . $className;
     }
 
+    /**
+     * @param array<string, int> $gradeDistribution
+     */
     public function printSummary(int $count, float $totalBalance, int $criticalIssues, int $warningIssues, string $avgGrade, array $gradeDistribution): void
     {
         $avgBalance = $count > 0 ? $totalBalance / $count : 0.0;

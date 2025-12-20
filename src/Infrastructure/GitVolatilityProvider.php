@@ -10,6 +10,7 @@ class GitVolatilityProvider implements VolatilityProviderInterface
 {
     private string $baseDir;
     private float $highVolatilityThreshold = 10.0; // Weighted commits
+    /** @var array<string, float> */
     private array $cache = [];
 
     public function __construct(string $baseDir)

@@ -16,12 +16,17 @@ class PhpParserTraverser implements AstTraverserInterface
         $this->traverser = $traverser;
     }
 
-    public function traverse(array $nodes, array $visitors): void
+    /**
+     * @param array<mixed> $nodes
+     * @param array<\PhpParser\NodeVisitor> $visitors
+     * @return array<mixed>
+     */
+    public function traverse(array $nodes, array $visitors): array
     {
         foreach ($visitors as $visitor) {
             $this->traverser->addVisitor($visitor);
         }
 
-        $this->traverser->traverse($nodes);
+        return $this->traverser->traverse($nodes);
     }
 }

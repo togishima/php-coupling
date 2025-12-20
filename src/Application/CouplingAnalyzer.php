@@ -26,6 +26,9 @@ class CouplingAnalyzer
         $this->volatilityProvider = $volatilityProvider;
     }
 
+    /**
+     * @return array<int, array<string, mixed>>
+     */
     public function analyze(): array
     {
         $results = [];

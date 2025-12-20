@@ -120,6 +120,9 @@ class AnalyzeCliHandler
         return Command::SUCCESS;
     }
 
+    /**
+     * @param array<string, mixed> $summary
+     */
     private function shouldFail(AnalysisRequest $request, array $summary): bool
     {
         if ($request->threshold !== null && $summary['avgBalance'] < $request->threshold) {
@@ -131,6 +134,9 @@ class AnalyzeCliHandler
         return false;
     }
 
+    /**
+     * @param array<string, mixed> $summary
+     */
     private function printFailure(SymfonyStyle $io, string $format, AnalysisRequest $request, array $summary): void
     {
         $reasons = [];

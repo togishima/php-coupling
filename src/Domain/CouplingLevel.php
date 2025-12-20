@@ -16,26 +16,6 @@ final class CouplingLevel
     public const HIGH_RISK = 0.90;
     public const INTRUSIVE = 1.00;
 
-    /**
-     * @return array<string, string>
-     */
-    public static function labels(): array
-    {
-        return [
-            (string)self::CONTRACT => 'Contract',
-            (string)self::MODEL => 'Model',
-            (string)self::STRUCTURAL => 'Structural',
-            (string)self::FUNCTIONAL => 'Functional',
-            (string)self::HIGH_RISK => 'High-Risk',
-            (string)self::INTRUSIVE => 'Intrusive',
-        ];
-    }
-
-    public static function getLabel(float $level): string
-    {
-        return self::labels()[(string)$level] ?? 'Unknown';
-    }
-
     public static function getGrade(float $score): string
     {
         if ($score >= 0.8) return 'A';

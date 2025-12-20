@@ -7,9 +7,9 @@ namespace PhpCoupling\Domain;
 interface AstTraverserInterface
 {
     /**
-     * @param array $nodes
-     * @param array $visitors
-     * @return void
+     * @param array<mixed> $nodes
+     * @param array<object> $visitors
+     * @return array<mixed>
      */
-    public function traverse(array $nodes, array $visitors): void;
+    public function traverse(array $nodes, array $visitors): array;
 }

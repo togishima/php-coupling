@@ -27,6 +27,9 @@ class AnalysisService
         $this->scorer = $scorer;
     }
 
+    /**
+     * @return array{results: array<int, array<string, mixed>>, summary: array<string, mixed>}
+     */
     public function performAnalysis(AnalysisRequest $request): array
     {
         $dbPath = '.php-coupling.db';

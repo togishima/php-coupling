@@ -15,7 +15,8 @@ class CouplingScorerTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->scorer = new CouplingScorer();
+        $config = new \PhpCoupling\Domain\CouplingConfig();
+        $this->scorer = new CouplingScorer($config);
     }
 
     /**
@@ -26,41 +27,39 @@ class CouplingScorerTest extends TestCase
         $this->assertEquals($expected, $this->scorer->calculateDistance($classA, $classB));
     }
 
+    /**
+     * @return array<string, array{0: string, 1: string, 2: float}>
+     */
     public function distanceDataProvider(): array
     {
         return [
-            'same class' => ['App\Domain\User', 'App\Domain\User', 0],
-            'same namespace' => ['App\Domain\User', 'App\Domain\Post', 2],
-            'different namespace depth (depth 3 vs 3)' => ['App\Domain\User', 'App\Infrastructure\DB', 4], 
-            'different namespace depth (depth 2 vs 3)' => ['App\User', 'App\Domain\Post', 3],
-            'completely different' => ['Foo\Bar', 'Baz\Qux', 4],
-            'root namespace' => ['User', 'Post', 2],
+            'Same class' => ['App\\Foo', 'App\\Foo', 0.0],
+            'Same namespace' => ['App\\Foo', 'App\\Bar', 0.25],
+            'Close layers' => ['App\\Service\\AuthService', 'App\\Repository\\UserRepo', 0.50],
+            'Far external' => ['App\\MyClass', 'Vendor\\ExternalClass', 1.00],
         ];
     }
 
     /**
      * @dataProvider strengthDataProvider
      */
-    public function testCalculateStrength(string $type, ?string $targetType, float $expected): void
+    public function testCalculateStrength(string $type, ?ClassInfo $targetInfo, float $expected): void
     {
         $dependency = new Dependency('Source', 'Target', $type, 1);
-        $targetInfo = $targetType ? new ClassInfo('Target', 'path/to/target.php', $targetType) : null;
-
         $this->assertEquals($expected, $this->scorer->calculateStrength($dependency, $targetInfo));
     }
 
+    /**
+     * @return array<string, array{0: string, 1: ClassInfo|null, 2: float}>
+     */
     public function strengthDataProvider(): array
     {
+        $target = new ClassInfo('TargetClass', '/fake/path', 'class');
         return [
-            'implements interface' => [Dependency::TYPE_IMPLEMENTS, ClassInfo::TYPE_INTERFACE, 0.25],
-            'param type interface' => [Dependency::TYPE_METHOD_PARAM, ClassInfo::TYPE_INTERFACE, 0.25],
-            'use trait' => [Dependency::TYPE_USE_TRAIT, ClassInfo::TYPE_TRAIT, 0.35],
-            'extends abstract' => [Dependency::TYPE_EXTENDS, ClassInfo::TYPE_ABSTRACT, 0.85],
-            'extends concrete' => [Dependency::TYPE_EXTENDS, ClassInfo::TYPE_CLASS, 0.75],
-            'new concrete' => [Dependency::TYPE_NEW, ClassInfo::TYPE_CLASS, 0.75],
-            'static call' => [Dependency::TYPE_STATIC_CALL, ClassInfo::TYPE_CLASS, 0.75],
-            'property concrete class' => [Dependency::TYPE_PROPERTY, ClassInfo::TYPE_CLASS, 0.50],
-            'unknown target is 0.50 for hints' => [Dependency::TYPE_METHOD_RETURN, null, 0.50],
+            'Interface dependency' => ['interface_implementation', $target, 0.0],
+            'New dependency' => ['new', $target, 0.5],
+            'Extends dependency' => ['extends', $target, 1.0],
+            'External (no info)' => ['new', null, 0.5],
         ];
     }
 

@@ -55,8 +55,11 @@ class SqliteRepository implements RepositoryInterface
 
     public function getClassMap(): array
     {
-        $stmt = $this->pdo->query("SELECT * FROM classes");
-        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $stmt = $this->pdo->query('SELECT name, file_path, type FROM classes');
+        if ($stmt === false) {
+            return [];
+        }
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
         
         $map = [];
         foreach ($rows as $row) {
@@ -67,8 +70,11 @@ class SqliteRepository implements RepositoryInterface
 
     public function getDependencies(): array
     {
-        $stmt = $this->pdo->query("SELECT * FROM dependencies");
-        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $stmt = $this->pdo->query('SELECT source, target, type, line FROM dependencies');
+        if ($stmt === false) {
+            return [];
+        }
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
         
         $dependencies = [];
         foreach ($rows as $row) {

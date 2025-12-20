@@ -144,6 +144,10 @@ class DependencyVisitor implements NodeVisitor
             // Ignore if we can't reflect or check existence
         }
 
+        if (!$this->currentClass || !$target) {
+            return;
+        }
+
         $dependency = $this->factory->createDependency(
             $this->currentClass,
             $target,

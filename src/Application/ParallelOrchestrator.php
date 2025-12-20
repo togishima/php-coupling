@@ -21,6 +21,9 @@ class ParallelOrchestrator
         $this->workerScript = dirname(__DIR__) . '/Infrastructure/ParserWorker.php';
     }
 
+    /**
+     * @param string[] $files
+     */
     public function run(array $files, RepositoryInterface $repository): void
     {
         if (empty($files)) {
@@ -29,7 +32,8 @@ class ParallelOrchestrator
 
         // Clamp worker count to the number of files if small
         $count = min($this->workerCount, count($files));
-        $chunks = array_chunk($files, (int)ceil(count($files) / $count));
+        $chunkSize = max(1, (int)ceil(count($files) / $this->workerCount));
+        $chunks = array_chunk($files, $chunkSize);
 
         $processes = [];
         $pipes = [];
@@ -94,9 +98,11 @@ class ParallelOrchestrator
                 $status = proc_get_status($process);
                 if (!$status['running']) {
                     // Final read
-                    $data = stream_get_contents($pipes[$i]['stdout']);
-                    $pipes[$i]['out_buffer'] .= $data;
-                    $this->processBuffer($pipes[$i]['out_buffer'], $repository, true);
+                    if (isset($pipes[$i]['stdout']) && is_resource($pipes[$i]['stdout'])) {
+                        $data = stream_get_contents($pipes[$i]['stdout']);
+                        $pipes[$i]['out_buffer'] .= $data;
+                        $this->processBuffer($pipes[$i]['out_buffer'], $repository, true);
+                    }
 
                     proc_close($process);
                     unset($processes[$i]);
