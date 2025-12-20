@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace PhpCoupling\Infrastructure\PhpParser;
 
-use PhpCoupling\Collector\VisitorFactoryInterface;
+use PhpCoupling\Application\Collector\VisitorFactoryInterface;
 use PhpCoupling\Domain\DomainFactory;
 use PhpCoupling\Domain\RepositoryInterface;
 use PhpCoupling\Infrastructure\PhpParser\Visitor\ClassVisitor;

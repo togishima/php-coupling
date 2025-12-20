@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace PhpCoupling\Infrastructure;
+namespace PhpCoupling\Application;
 
 use PhpCoupling\Domain\ClassInfo;
 use PhpCoupling\Domain\Dependency;
@@ -18,7 +18,7 @@ class ParallelOrchestrator
     {
         $this->factory = $factory;
         $this->workerCount = $workerCount;
-        $this->workerScript = __DIR__ . '/ParserWorker.php';
+        $this->workerScript = dirname(__DIR__) . '/Infrastructure/ParserWorker.php';
     }
 
     public function run(array $files, RepositoryInterface $repository): void

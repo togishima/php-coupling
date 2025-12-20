@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace PhpCoupling\Collector;
+namespace PhpCoupling\Application\Collector;
 
 interface VisitorFactoryInterface
 {

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 require __DIR__ . '/../../vendor/autoload.php';
 
-use PhpCoupling\Collector\ClassMapCollector;
-use PhpCoupling\Collector\DependencyCollector;
+use PhpCoupling\Application\Collector\ClassMapCollector;
+use PhpCoupling\Application\Collector\DependencyCollector;
 use PhpCoupling\Domain\DomainFactory;
 use PhpCoupling\Domain\ClassInfo;
 use PhpCoupling\Domain\Dependency;

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace PhpCoupling\Collector;
+namespace PhpCoupling\Application\Collector;
 
 use PhpCoupling\Domain\AstTraverserInterface;
 use PhpCoupling\Domain\FileSystemInterface;
 use PhpCoupling\Domain\ParserInterface;
 
-class DependencyCollector
+class ClassMapCollector
 {
     private ParserInterface $parser;
     private FileSystemInterface $fileSystem;
@@ -46,11 +46,11 @@ class DependencyCollector
                 return;
             }
 
-            $visitors = $this->visitorFactory->createDependencyVisitor();
+            $visitors = $this->visitorFactory->createClassVisitor($filePath);
             $this->traverser->traverse($stmts, $visitors);
 
         } catch (\Throwable $e) {
-            error_log("Failed to parse dependencies for $filePath: " . $e->getMessage());
+            error_log("Failed to parse $filePath: " . $e->getMessage());
         }
     }
 }

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace PhpCoupling\Analyzer;
+namespace PhpCoupling\Application;
 
 use PhpCoupling\Domain\ClassInfo;
 use PhpCoupling\Domain\Dependency;
