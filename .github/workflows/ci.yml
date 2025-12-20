@@ -28,6 +28,9 @@ jobs:
     - name: Run Static Analysis (PHPStan)
       run: vendor/bin/phpstan analyze --no-progress --memory-limit=1G
 
+    - name: Run Tests (PHPUnit)
+      run: vendor/bin/phpunit
+
     - name: Run Architecture Analysis (php-coupling)
       run: bin/php-coupling src --threshold=0.8 --fail-on-critical
 
