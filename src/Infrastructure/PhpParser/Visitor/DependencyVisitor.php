@@ -132,6 +132,18 @@ class DependencyVisitor implements NodeVisitor
             return;
         }
 
+        // Exclude PHP built-in classes
+        try {
+            if (class_exists($target) || interface_exists($target) || trait_exists($target)) {
+                $reflection = new \ReflectionClass($target);
+                if ($reflection->isInternal()) {
+                    return;
+                }
+            }
+        } catch (\Throwable $e) {
+            // Ignore if we can't reflect or check existence
+        }
+
         $dependency = $this->factory->createDependency(
             $this->currentClass,
             $target,
