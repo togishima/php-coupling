@@ -8,7 +8,7 @@ class CouplingScorer implements ScorerInterface
 {
     public function calculateStrength(Dependency $dependency, ?ClassInfo $targetInfo): int
     {
-        return CouplingConfig::resolveLevel($dependency, $targetInfo)->value;
+        return CouplingConfig::resolveLevel($dependency, $targetInfo);
     }
 
     public function calculateDistance(string $classA, string $classB): int

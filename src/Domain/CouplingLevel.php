@@ -4,22 +4,33 @@ declare(strict_types=1);
 
 namespace PhpCoupling\Domain;
 
-enum CouplingLevel: int
+/**
+ * PHP 7.4 compatible Pseudo-Enum using class constants.
+ */
+final class CouplingLevel
 {
-    case CONTRACT = 1;
-    case MODEL = 2;
-    case STRUCTURAL = 3;
-    case HIGH_RISK = 4;
-    case FUNCTIONAL = 5;
+    public const CONTRACT = 1;
+    public const MODEL = 2;
+    public const STRUCTURAL = 3;
+    public const HIGH_RISK = 4;
+    public const FUNCTIONAL = 5;
 
-    public function label(): string
+    /**
+     * @return array<int, string>
+     */
+    public static function labels(): array
     {
-        return match($this) {
+        return [
             self::CONTRACT => 'Contract',
             self::MODEL => 'Model',
             self::STRUCTURAL => 'Structural',
             self::HIGH_RISK => 'High-Risk',
             self::FUNCTIONAL => 'Functional',
-        };
+        ];
+    }
+
+    public static function getLabel(int $level): string
+    {
+        return self::labels()[$level] ?? 'Unknown';
     }
 }

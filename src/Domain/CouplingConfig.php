@@ -22,7 +22,7 @@ class CouplingConfig
     /**
      * Special rules based on target class type.
      */
-    public static function resolveLevel(Dependency $dependency, ?ClassInfo $targetInfo): CouplingLevel
+    public static function resolveLevel(Dependency $dependency, ?ClassInfo $targetInfo): int
     {
         $type = $dependency->type;
         $targetType = $targetInfo ? $targetInfo->type : null;
