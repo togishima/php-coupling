@@ -39,7 +39,7 @@ for ($i = 1; $i < count($args); $i++) {
 $targetDir = realpath($targetDirArg ?? getcwd() . '/src');
 
 if (!$targetDir || !is_dir($targetDir)) {
-    echo "Directory not found: " . ($targetDirArg ?? getcwd() . '/src') . "\n";
+    echo "\033[0;31mError: Directory not found: " . ($targetDirArg ?? getcwd() . '/src') . "\033[0m\n";
     exit(1);
 }
 
@@ -47,12 +47,15 @@ $reporter = new ConsoleReporter($shorten);
 $factory = new DomainFactory();
 $fileSystem = new \PhpCoupling\Infrastructure\RecursiveFileSystem();
 
+echo "\033[1;36m⚖️  php-coupling: Balanced Architecture Analyzer\033[0m\n";
+echo "\033[0;34m" . str_repeat("-", 60) . "\033[0m\n";
+
 $dbPath = '.php-coupling.db';
 if ($useDisk) {
-    echo "Using SQLite Disk Repository (.php-coupling.db)\n";
+    echo " 🗄️  Mode: SQLite Disk (.php-coupling.db)\n";
     $pdo = new PDO("sqlite:$dbPath");
 } else {
-    echo "Using SQLite In-Memory Repository (Fast & Clean)\n";
+    echo " 🧠 Mode: In-Memory (Fast)\n";
     $pdo = new PDO('sqlite::memory:');
 }
 $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -62,27 +65,24 @@ if ($useDisk) {
     $repository->clear();
 }
 
-echo "Analyzing $targetDir ...\n";
-
 $files = $fileSystem->findPhpFiles($targetDir);
-echo "Phase 1 & 2: Parallel Analysis (Workers: $workerCount) ...\n";
+echo " 📂 Target: $targetDir (" . count($files) . " files)\n";
+echo " 🚀 Parsing: Parallel Workers ($workerCount) ...\n";
+
 $orchestrator = new ParallelOrchestrator($factory, $workerCount);
 $orchestrator->run($files, $repository);
 
 $classCount = count($repository->getClassMap());
 $depCount = count($repository->getDependencies());
-echo "Found $classCount classes and $depCount dependencies.\n";
 
-echo "Phase 2.5: Initializing Volatility Provider...\n";
+echo " 🔍 Analysis: Calculating scores & volatility ...\n";
 $volatilityProvider = new GitVolatilityProvider(dirname($targetDir));
 
-echo "Phase 3: Analyzing Coupling...\n";
 $config = new CouplingConfig();
 $scorer = new CouplingScorer($config);
 $analyzer = new CouplingAnalyzer($repository, $scorer, $volatilityProvider);
 $analysisResults = $analyzer->analyze();
 
-echo "\nResults:\n";
 $reporter->printHeader();
 
 $totalBalance = 0;

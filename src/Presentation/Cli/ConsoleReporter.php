@@ -9,7 +9,12 @@ use PhpCoupling\Domain\CouplingLevel;
 class ConsoleReporter
 {
     private const RED = "\033[0;31m";
+    private const GREEN = "\033[0;32m";
     private const YELLOW = "\033[0;33m";
+    private const BLUE = "\033[0;34m";
+    private const MAGENTA = "\033[0;35m";
+    private const CYAN = "\033[0;36m";
+    private const BOLD = "\033[1m";
     private const RESET = "\033[0m";
 
     private bool $shorten;
@@ -21,16 +26,18 @@ class ConsoleReporter
 
     public function printHeader(): void
     {
+        echo "\n" . self::BOLD . self::CYAN . str_repeat("━", 155) . self::RESET . "\n";
         printf(
-            "%-50s %-50s %-10s %-5s %-5s %-5s %-6s %-9s\n",
-            "Source", "Target", "Type", "Dst", "Str", "Vol", "Score", "Grade"
+            self::BOLD . self::CYAN . "  %-55s %-50s %-12s %-6s %-6s %-6s %-8s %-9s" . self::RESET . "\n",
+            "Source Class", "Target Class", "Type", "Dist", "Str", "Vol", "Score", "Grade"
         );
-        echo str_repeat("-", 149) . "\n";
+        echo self::CYAN . str_repeat("━", 155) . self::RESET . "\n";
     }
 
     public function printGroupHeader(string $groupName): void
     {
-        echo "\n" . self::YELLOW . "=== Component: $groupName ===" . self::RESET . "\n";
+        echo "\n " . self::BOLD . self::MAGENTA . "📦 Component: $groupName" . self::RESET . "\n";
+        echo " " . self::MAGENTA . str_repeat("╌", 40) . self::RESET . "\n";
     }
 
     public function printRow(array $res): void
@@ -38,31 +45,52 @@ class ConsoleReporter
         $balanceScore = $res['balanceScore'];
         $grade = $res['grade'];
         
-        $output = sprintf(
-            "%-50s %-50s %-10s %5.2f %5.2f %5.2f %6.2f %-9s",
-            $this->formatClassName($res['source'], 50),
-            $this->formatClassName($res['target'], 50),
+        $color = $this->getGradeColor($grade);
+        $statusIcon = $this->getStatusIcon($balanceScore);
+
+        $source = $this->formatClassName($res['source'], 55);
+        $target = $this->formatClassName($res['target'], 50);
+
+        printf(
+            "  %-55s %-50s %-12s %6.2f %6.2f %6.2f %s%8.2f%s %s%-9s%s %s\n",
+            $source,
+            $target,
             $res['type'],
             $res['distance'],
             $res['strength'],
             $res['volatility'],
-            $balanceScore,
-            $grade
+            $color, $balanceScore, self::RESET,
+            self::BOLD . $color, $grade, self::RESET,
+            $statusIcon
         );
+    }
 
-        if ($balanceScore < 0.4) {
-            echo self::RED . $output . " [CRITICAL]" . self::RESET . "\n";
-        } elseif ($balanceScore < 0.6) {
-            echo self::YELLOW . $output . " [WARNING]" . self::RESET . "\n";
-        } else {
-            echo $output . "\n";
+    private function getStatusIcon(float $score): string
+    {
+        if ($score >= 0.8) return self::GREEN . "✓" . self::RESET;
+        if ($score >= 0.6) return self::CYAN . "ℹ" . self::RESET;
+        if ($score >= 0.4) return self::YELLOW . "⚠" . self::RESET;
+        return self::RED . "✘" . self::RESET;
+    }
+
+    private function getGradeColor(string $grade): string
+    {
+        switch ($grade) {
+            case 'A': return self::GREEN;
+            case 'B': return self::CYAN;
+            case 'C': return self::YELLOW;
+            case 'D': return self::RED;
+            case 'F': return self::RED . self::BOLD;
+            default: return self::RESET;
         }
     }
 
     private function formatClassName(string $name, int $maxLength): string
     {
-        // Default to FQDN if shortening is not requested
         if (!$this->shorten) {
+            if (strlen($name) > $maxLength) {
+                return '...' . substr($name, -($maxLength - 3));
+            }
             return $name;
         }
 
@@ -73,7 +101,6 @@ class ConsoleReporter
         $parts = explode('\\', $name);
         $className = array_pop($parts);
         
-        // Abbreviate namespaces: PhpCoupling\Infrastructure -> P\I
         $abbreviatedParts = array_map(function($part) {
             return $part !== '' ? $part[0] : '';
         }, $parts);
@@ -89,20 +116,33 @@ class ConsoleReporter
 
     public function printSummary(int $count, float $totalBalance, int $significantIssues, string $avgGrade): void
     {
-        echo "\nAnalysis Complete.\n";
-        if ($count > 0) {
-            $avgBalance = $totalBalance / $count;
-            printf("Average Balance Score: %.2f (%s)\n", $avgBalance, $avgGrade);
-        } else {
-            echo "No significant coupling issues found.\n";
-        }
-        echo "Found $significantIssues significant issues.\n";
+        $avgBalance = $count > 0 ? $totalBalance / $count : 0.0;
+        $color = $this->getGradeColor($avgGrade);
+        
+        echo "\n" . self::BOLD . self::CYAN . "📊 Architecture Health Dashboard" . self::RESET . "\n";
+        echo self::CYAN . str_repeat("━", 60) . self::RESET . "\n";
+        
+        printf("  %-30s : %d\n", "Classes Analyzed", $count);
+        $issueColor = $significantIssues === 0 ? self::GREEN : ($significantIssues < 5 ? self::YELLOW : self::RED);
+        printf("  %-30s : %s%d %s%s\n", "Significant Issues Found", $issueColor, $significantIssues, $significantIssues > 0 ? "⚠" : "✓", self::RESET);
+        
+        echo "  " . str_repeat("╌", 40) . "\n";
+        
+        $barWidth = 30;
+        $filled = (int)($avgBalance * $barWidth);
+        $bar = self::GREEN . str_repeat("█", $filled) . self::RESET . str_repeat("░", $barWidth - $filled);
+        
+        printf("  %-30s : %s [%.2f]\n", "Overall Balance Score", $bar, $avgBalance);
+        printf("  %-30s : %s%s%s\n", "Project Grade", self::BOLD . $color, $avgGrade, self::RESET);
+        
+        echo self::CYAN . str_repeat("━", 60) . self::RESET . "\n";
     }
 
     public function printMetrics(float $duration, float $peakMemory): void
     {
-        echo "\nPerformance Metrics:\n";
-        printf("Duration: %.2f seconds\n", $duration);
-        printf("Peak Memory: %.2f MB\n", $peakMemory);
+        echo "\n " . self::BOLD . "⚡ Performance" . self::RESET . "\n";
+        printf("  ⏱  Duration    : %s%.2f seconds%s\n", self::YELLOW, $duration, self::RESET);
+        printf("  💾 Peak Memory : %s%.2f MB%s\n", self::YELLOW, $peakMemory, self::RESET);
+        echo "\n";
     }
 }
