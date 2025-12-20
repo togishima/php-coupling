@@ -30,7 +30,7 @@ class CouplingConfig
 
         // Rule: External dependencies with strong coupling
         if ($targetInfo === null) {
-            if (in_array($type, [Dependency::TYPE_NEW, Dependency::TYPE_STATIC_CALL])) {
+            if (in_array($type, [Dependency::TYPE_NEW, Dependency::TYPE_STATIC_CALL], true)) {
                 return CouplingLevel::FUNCTIONAL;
             }
             if ($type === Dependency::TYPE_EXTENDS) {
@@ -48,7 +48,7 @@ class CouplingConfig
 
         // Rule: If target is interface, it's always Contract for type hints
         if ($targetType === ClassInfo::TYPE_INTERFACE && 
-            in_array($type, [Dependency::TYPE_PROPERTY, Dependency::TYPE_METHOD_PARAM, Dependency::TYPE_METHOD_RETURN])) {
+            in_array($type, [Dependency::TYPE_PROPERTY, Dependency::TYPE_METHOD_PARAM, Dependency::TYPE_METHOD_RETURN], true)) {
             return CouplingLevel::CONTRACT;
         }
 

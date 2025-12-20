@@ -71,7 +71,7 @@ class AnalysisService
             $grade = $res['grade'];
             $gradeCounts[$grade]++;
             
-            if (in_array($grade, ['D', 'F'])) {
+            if (in_array($grade, ['D', 'F'], true)) {
                 $criticalIssues++;
             } elseif ($grade === 'C') {
                 $warningIssues++;

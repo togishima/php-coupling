@@ -48,6 +48,28 @@ To better support legacy projects, we have refined how volatility is calculated.
 
 This ensures that a file modified 100 times five years ago but left untouched since then will have a lower volatility score than a file modified 5 times in the last month.
 
+### CI Integration and Strict Typing (Phase 31)
+- **GitHub Actions**: Added `.github/workflows/ci.yml` to run automated checks on every push.
+- **PHPStan Analysis**: Integrated PHPStan at **Level 8** for strict static analysis.
+- **Strict Typing Enforced**: All `in_array` calls now use strict comparison (`true`) to prevent type-juggling bugs.
+- **Quality Gates**: CI fails if:
+  - PHPStan reports any errors.
+  - `php-coupling` overall score is below **0.80**.
+  - Any **Critical (D/F)** architectural issues are found.
+
+### Automated Verification
+```bash
+# Static Analysis (Passes)
+vendor/bin/phpstan analyze --no-progress
+> [OK] No errors
+
+# Architecture Integrity (Passes)
+bin/php-coupling src --threshold=0.8 --fail-on-critical
+> Overall Balance Score: 0.93 (A)
+> Critical Issues: 0
+> STATUS: SUCCESS
+```
+
 ### Scaling for Large Codebases (100k+ Files)
 To handle 100,000+ files, the tool now uses a **Persistence Layer**:
 

@@ -131,7 +131,7 @@ class DependencyVisitor implements NodeVisitor
 
     private function addDependency(string $target, string $type, int $line): void
     {
-        if (in_array(strtolower($target), ['self', 'static', 'parent', 'string', 'int', 'bool', 'void', 'array', 'iterable', 'object'])) {
+        if (in_array(strtolower($target), ['self', 'static', 'parent', 'string', 'int', 'bool', 'void', 'array', 'iterable', 'object'], true)) {
             return;
         }
 
