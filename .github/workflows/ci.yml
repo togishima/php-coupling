@@ -7,13 +7,13 @@ on:
     branches: [ main ]
 
 jobs:
-  build-and-analyze:
-    name: Build & Analyze
+  test:
+    name: Test (PHP ${{ matrix.php-versions }})
     runs-on: ubuntu-latest
 
     strategy:
       matrix:
-        php-versions: ['8.2', '8.3', '8.4']
+        php-versions: ['7.4', '8.0', '8.1', '8.2', '8.3', '8.4']
 
     steps:
     - name: Checkout code
@@ -30,7 +30,40 @@ jobs:
       run: composer install --prefer-dist --no-progress
 
     - name: Run Static Analysis (PHPStan)
+      if: matrix.php-versions == '8.4'
       run: vendor/bin/phpstan analyze --no-progress --memory-limit=1G
 
     - name: Run Architecture Analysis (php-coupling)
       run: bin/php-coupling src --threshold=0.8 --fail-on-critical
+
+  build-phar:
+    name: Build PHAR
+    runs-on: ubuntu-latest
+    needs: test
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup PHP 8.3 (for PHAR build)
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.3'
+        extensions: json, mbstring, tokenizer, phar
+        ini-values: phar.readonly=0
+        coverage: none
+
+    - name: Install Dependencies
+      run: composer install --prefer-dist --no-progress
+
+    - name: Build PHAR
+      run: vendor/bin/box compile
+
+    - name: Verify PHAR
+      run: ./php-coupling.phar --version
+
+    - name: Upload PHAR Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: php-coupling-phar
+        path: php-coupling.phar

@@ -23,7 +23,7 @@ if (isset($argv[1]) && $argv[1] === 'worker') {
     $workerHandler->configure($workerCommand);
     $workerCommand->setCode([$workerHandler, 'handle']);
 
-    $application->addCommand($workerCommand);
+    $application->add($workerCommand);
     // Do not use single command mode (true), so "worker" acts as the command name
     $application->setDefaultCommand('worker');
 } else {
@@ -41,7 +41,7 @@ if (isset($argv[1]) && $argv[1] === 'worker') {
     $handler->configure($command);
     $command->setCode([$handler, 'handle']);
 
-    $application->addCommand($command);
+    $application->add($command);
     $application->setDefaultCommand('analyze', true);
 }
 
