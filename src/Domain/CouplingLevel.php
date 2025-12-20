@@ -9,28 +9,32 @@ namespace PhpCoupling\Domain;
  */
 final class CouplingLevel
 {
-    public const CONTRACT = 1;
-    public const MODEL = 2;
-    public const STRUCTURAL = 3;
-    public const HIGH_RISK = 4;
-    public const FUNCTIONAL = 5;
+    public const CONTRACT = 0.25;
+    public const MODEL = 0.50;
+    public const FUNCTIONAL = 0.75;
+    public const INTRUSIVE = 1.00;
+    
+    // Kept for backward compatibility if needed, but not used in new logic
+    public const STRUCTURAL = 0.35; 
+    public const HIGH_RISK = 0.85;
 
     /**
-     * @return array<int, string>
+     * @return array<string, string>
      */
     public static function labels(): array
     {
         return [
-            self::CONTRACT => 'Contract',
-            self::MODEL => 'Model',
-            self::STRUCTURAL => 'Structural',
-            self::HIGH_RISK => 'High-Risk',
-            self::FUNCTIONAL => 'Functional',
+            (string)self::CONTRACT => 'Contract',
+            (string)self::MODEL => 'Model',
+            (string)self::STRUCTURAL => 'Structural',
+            (string)self::FUNCTIONAL => 'Functional',
+            (string)self::HIGH_RISK => 'High-Risk',
+            (string)self::INTRUSIVE => 'Intrusive',
         ];
     }
 
-    public static function getLabel(int $level): string
+    public static function getLabel(float $level): string
     {
-        return self::labels()[$level] ?? 'Unknown';
+        return self::labels()[(string)$level] ?? 'Unknown';
     }
 }

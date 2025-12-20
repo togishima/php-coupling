@@ -22,7 +22,7 @@ class CouplingConfig
     /**
      * Special rules based on target class type.
      */
-    public static function resolveLevel(Dependency $dependency, ?ClassInfo $targetInfo): int
+    public static function resolveLevel(Dependency $dependency, ?ClassInfo $targetInfo): float
     {
         $type = $dependency->type;
         $targetType = $targetInfo ? $targetInfo->type : null;
@@ -42,5 +42,33 @@ class CouplingConfig
         }
 
         return self::TYPE_MAP[$type] ?? CouplingLevel::FUNCTIONAL; // Default fallback
+    }
+
+    /**
+     * Normalizes distance to 0.0 - 1.0 (Same: 0.25, Different: 0.50, External: 1.0)
+     */
+    public static function normalizeDistance(int $rawDistance): float
+    {
+        if ($rawDistance === 0) {
+            return 0.25; // Same namespace
+        }
+        if ($rawDistance <= 3) {
+            return 0.50; // Close
+        }
+        return 1.00; // Far
+    }
+
+    /**
+     * Normalizes volatility to 0.0 - 1.0 (Low: 0.0, Medium: 0.5, High: 1.0)
+     */
+    public static function normalizeVolatility(int $commitCount): float
+    {
+        if ($commitCount <= 2) {
+            return 0.0;
+        }
+        if ($commitCount <= 10) {
+            return 0.5;
+        }
+        return 1.0;
     }
 }

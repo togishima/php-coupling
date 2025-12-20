@@ -41,7 +41,7 @@ class CouplingScorerTest extends TestCase
     /**
      * @dataProvider strengthDataProvider
      */
-    public function testCalculateStrength(string $type, ?string $targetType, int $expected): void
+    public function testCalculateStrength(string $type, ?string $targetType, float $expected): void
     {
         $dependency = new Dependency('Source', 'Target', $type, 1);
         $targetInfo = $targetType ? new ClassInfo('Target', 'path/to/target.php', $targetType) : null;
@@ -52,15 +52,29 @@ class CouplingScorerTest extends TestCase
     public function strengthDataProvider(): array
     {
         return [
-            'implements interface' => [Dependency::TYPE_IMPLEMENTS, ClassInfo::TYPE_INTERFACE, 1],
-            'param type interface' => [Dependency::TYPE_METHOD_PARAM, ClassInfo::TYPE_INTERFACE, 1],
-            'use trait' => [Dependency::TYPE_USE_TRAIT, ClassInfo::TYPE_TRAIT, 3],
-            'extends abstract' => [Dependency::TYPE_EXTENDS, ClassInfo::TYPE_ABSTRACT, 4],
-            'extends concrete' => [Dependency::TYPE_EXTENDS, ClassInfo::TYPE_CLASS, 5],
-            'new concrete' => [Dependency::TYPE_NEW, ClassInfo::TYPE_CLASS, 5],
-            'static call' => [Dependency::TYPE_STATIC_CALL, ClassInfo::TYPE_CLASS, 5],
-            'property concrete class' => [Dependency::TYPE_PROPERTY, ClassInfo::TYPE_CLASS, 2],
-            'unknown target is 2 for hints' => [Dependency::TYPE_METHOD_RETURN, null, 2],
+            'implements interface' => [Dependency::TYPE_IMPLEMENTS, ClassInfo::TYPE_INTERFACE, 0.25],
+            'param type interface' => [Dependency::TYPE_METHOD_PARAM, ClassInfo::TYPE_INTERFACE, 0.25],
+            'use trait' => [Dependency::TYPE_USE_TRAIT, ClassInfo::TYPE_TRAIT, 0.35],
+            'extends abstract' => [Dependency::TYPE_EXTENDS, ClassInfo::TYPE_ABSTRACT, 0.85],
+            'extends concrete' => [Dependency::TYPE_EXTENDS, ClassInfo::TYPE_CLASS, 0.75],
+            'new concrete' => [Dependency::TYPE_NEW, ClassInfo::TYPE_CLASS, 0.75],
+            'static call' => [Dependency::TYPE_STATIC_CALL, ClassInfo::TYPE_CLASS, 0.75],
+            'property concrete class' => [Dependency::TYPE_PROPERTY, ClassInfo::TYPE_CLASS, 0.50],
+            'unknown target is 0.50 for hints' => [Dependency::TYPE_METHOD_RETURN, null, 0.50],
         ];
+    }
+
+    public function testCalculateBalanceScore(): void
+    {
+        // Strong (Functional: 0.75) + Close (0.50 normalized) + Low Volatility (0.0)
+        // Alignment = 1.0 - |0.75 - (1.0 - 0.5)| = 1.0 - |0.75 - 0.5| = 1.0 - 0.25 = 0.75
+        // Volatility Impact = 1.0 - (0.0 * 0.75) = 1.0
+        // Score = 0.75 * 1.0 = 0.75
+        $this->assertEquals(0.75, $this->scorer->calculateBalanceScore(0.75, 0.50, 0.0));
+
+        // Strong (Intrusive: 1.0) + Far (1.0 normalized) + High Volatility (1.0)
+        // Alignment = 1.0 - |1.0 - (1.0 - 1.0)| = 1.0 - |1.0| = 0.0
+        // Score = 0.0
+        $this->assertEquals(0.0, $this->scorer->calculateBalanceScore(1.0, 1.0, 1.0));
     }
 }
