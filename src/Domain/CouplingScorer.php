@@ -18,7 +18,7 @@ class CouplingScorer implements ScorerInterface
         return $this->config->resolveLevel($dependency, $targetInfo);
     }
 
-    public function calculateDistance(string $classA, string $classB): float
+    public function calculateDistance(string $classA, string $classB, bool $isExternal = false): float
     {
         if ($classA === $classB) {
             return 0.0;
@@ -42,7 +42,7 @@ class CouplingScorer implements ScorerInterface
         }
 
         $rawDistance = ($countA + $countB) - 2 * $commonPrefix;
-        return $this->config->normalizeDistance($rawDistance);
+        return $this->config->normalizeDistance($rawDistance, $isExternal);
     }
 
     /**

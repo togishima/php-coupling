@@ -42,12 +42,12 @@ class CouplingAnalyzer
             $targetInfo = $classMap[$dependency->targetClass] ?? null;
 
             // Calculate metrics via Scorer
-            $distance = $this->scorer->calculateDistance($dependency->sourceClass, $dependency->targetClass);
+            $isExternal = ($targetInfo === null);
             $strength = $this->scorer->calculateStrength($dependency, $targetInfo);
+            $distance = $this->scorer->calculateDistance($dependency->sourceClass, $dependency->targetClass, $isExternal);
             
             // Volatility
-            $filePath = $targetInfo ? $targetInfo->filePath : '';
-            $volatility = $this->volatilityProvider->getVolatility($filePath);
+            $volatility = $this->volatilityProvider->getVolatility($dependency->targetClass);
 
             // Balance Score (centralized calculation)
             $balanceScore = $this->scorer->calculateBalanceScore($strength, $distance, $volatility);

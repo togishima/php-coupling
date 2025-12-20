@@ -58,7 +58,7 @@ class CouplingConfig
     /**
      * Normalizes distance to 0.0 - 1.0 (Same: 0.25, Different: 0.50, External: 1.0)
      */
-    public function normalizeDistance(int $rawDistance): float
+    public function normalizeDistance(int $rawDistance, bool $isExternal = false): float
     {
         if ($rawDistance === 0) {
             return 0.25; // Same namespace
@@ -66,7 +66,10 @@ class CouplingConfig
         if ($rawDistance <= 4) {
             return 0.50; // Close (e.g. cross-layer within same package)
         }
-        return 1.00; // Far
+        
+        // Distinguish internal "Far" from external dependencies.
+        // Conceptually, internal cross-layer is 0.75, while external is 1.0.
+        return $isExternal ? 1.00 : 0.75;
     }
 
     /**
