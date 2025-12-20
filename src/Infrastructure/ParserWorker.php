@@ -12,7 +12,9 @@ use PhpCoupling\Domain\Dependency;
 use PhpCoupling\Domain\RepositoryInterface;
 use PhpCoupling\Infrastructure\PhpParserAdapter;
 use PhpCoupling\Infrastructure\PhpParserTraverser;
+use PhpCoupling\Infrastructure\PhpParser\PhpParserVisitorFactory;
 use PhpParser\ParserFactory;
+use PhpParser\NodeTraverser;
 
 /**
  * A worker that receives file paths via STDIN (one per line)
@@ -48,13 +50,14 @@ class SingleFileSystem implements \PhpCoupling\Domain\FileSystemInterface
 
 $parserFactory = new ParserFactory();
 $parser = new PhpParserAdapter($parserFactory->createForNewestSupportedVersion());
-$traverser = new PhpParserTraverser();
+$traverser = new PhpParserTraverser(new NodeTraverser());
 $factory = new DomainFactory();
 $repo = new StreamRepository();
 $fileSystem = new SingleFileSystem();
+$visitorFactory = new PhpParserVisitorFactory($factory, $repo);
 
-$classCollector = new ClassMapCollector($parser, $fileSystem, $traverser, $factory, $repo);
-$depCollector = new DependencyCollector($parser, $fileSystem, $traverser, $factory, $repo);
+$classCollector = new ClassMapCollector($parser, $fileSystem, $traverser, $visitorFactory);
+$depCollector = new DependencyCollector($parser, $fileSystem, $traverser, $visitorFactory);
 
 // Read file paths from STDIN
 while ($filePath = fgets(STDIN)) {

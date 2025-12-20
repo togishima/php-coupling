@@ -6,17 +6,19 @@ namespace PhpCoupling\Infrastructure;
 
 use PhpCoupling\Domain\ClassInfo;
 use PhpCoupling\Domain\Dependency;
+use PhpCoupling\Domain\DomainFactory;
 use PhpCoupling\Domain\RepositoryInterface;
 use PDO;
 
 class SqliteRepository implements RepositoryInterface
 {
     private PDO $pdo;
+    private DomainFactory $factory;
 
-    public function __construct(string $dbPath)
+    public function __construct(PDO $pdo, DomainFactory $factory)
     {
-        $this->pdo = new PDO("sqlite:$dbPath");
-        $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $this->pdo = $pdo;
+        $this->factory = $factory;
         $this->initSchema();
     }
 
@@ -58,7 +60,7 @@ class SqliteRepository implements RepositoryInterface
         
         $map = [];
         foreach ($rows as $row) {
-            $map[$row['name']] = new ClassInfo($row['name'], $row['file_path'], $row['type']);
+            $map[$row['name']] = $this->factory->createClassInfo($row['name'], $row['file_path'], $row['type']);
         }
         return $map;
     }
@@ -70,7 +72,7 @@ class SqliteRepository implements RepositoryInterface
         
         $dependencies = [];
         foreach ($rows as $row) {
-            $dependencies[] = new Dependency($row['source'], $row['target'], $row['type'], (int)$row['line']);
+            $dependencies[] = $this->factory->createDependency($row['source'], $row['target'], $row['type'], (int)$row['line']);
         }
         return $dependencies;
     }

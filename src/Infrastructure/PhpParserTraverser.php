@@ -5,20 +5,23 @@ declare(strict_types=1);
 namespace PhpCoupling\Infrastructure;
 
 use PhpCoupling\Domain\AstTraverserInterface;
-use PhpParser\NodeTraverser;
-use PhpParser\NodeVisitor\NameResolver;
+use PhpParser\NodeTraverserInterface;
 
 class PhpParserTraverser implements AstTraverserInterface
 {
+    private NodeTraverserInterface $traverser;
+
+    public function __construct(NodeTraverserInterface $traverser)
+    {
+        $this->traverser = $traverser;
+    }
+
     public function traverse(array $nodes, array $visitors): void
     {
-        $traverser = new NodeTraverser();
-        $traverser->addVisitor(new NameResolver());
-        
         foreach ($visitors as $visitor) {
-            $traverser->addVisitor($visitor);
+            $this->traverser->addVisitor($visitor);
         }
 
-        $traverser->traverse($nodes);
+        $this->traverser->traverse($nodes);
     }
 }

@@ -12,9 +12,11 @@ class ParallelOrchestrator
 {
     private int $workerCount;
     private string $workerScript;
+    private \PhpCoupling\Domain\DomainFactory $factory;
 
-    public function __construct(int $workerCount = 4)
+    public function __construct(\PhpCoupling\Domain\DomainFactory $factory, int $workerCount = 4)
     {
+        $this->factory = $factory;
         $this->workerCount = $workerCount;
         $this->workerScript = __DIR__ . '/ParserWorker.php';
     }
@@ -121,10 +123,10 @@ class ParallelOrchestrator
             if ($payload && isset($payload['type'], $payload['data'])) {
                 if ($payload['type'] === 'class') {
                     $d = $payload['data'];
-                    $repository->saveClass(new ClassInfo($d['name'], $d['filePath'], $d['type']));
+                    $repository->saveClass($this->factory->createClassInfo($d['name'], $d['filePath'], $d['type']));
                 } elseif ($payload['type'] === 'dependency') {
                     $d = $payload['data'];
-                    $repository->saveDependency(new Dependency($d['sourceClass'], $d['targetClass'], $d['type'], (int)$d['line']));
+                    $repository->saveDependency($this->factory->createDependency($d['sourceClass'], $d['targetClass'], $d['type'], (int)$d['line']));
                 }
             }
         }

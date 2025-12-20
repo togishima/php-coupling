@@ -35,9 +35,8 @@ class CouplingAnalyzer
             // Resolve target class info
             $targetInfo = $classMap[$dependency->targetClass] ?? null;
 
-            // Calculate metrics via Scorer
-            $rawDistance = $this->scorer->calculateDistance($dependency->sourceClass, $dependency->targetClass);
-            $distance = \PhpCoupling\Domain\CouplingConfig::normalizeDistance($rawDistance);
+            // Calculate metrics via Scorer (distance is now normalized float)
+            $distance = $this->scorer->calculateDistance($dependency->sourceClass, $dependency->targetClass);
             $strength = $this->scorer->calculateStrength($dependency, $targetInfo);
 
             $results[] = [
@@ -46,7 +45,6 @@ class CouplingAnalyzer
                 'type' => $dependency->type,
                 'line' => $dependency->line,
                 'distance' => $distance,
-                'rawDistance' => $rawDistance,
                 'strength' => $strength,
                 'isDisturbing' => ($strength >= \PhpCoupling\Domain\CouplingLevel::FUNCTIONAL && $distance >= 0.5),
             ];

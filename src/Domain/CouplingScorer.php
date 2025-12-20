@@ -6,15 +6,22 @@ namespace PhpCoupling\Domain;
 
 class CouplingScorer implements ScorerInterface
 {
-    public function calculateStrength(Dependency $dependency, ?ClassInfo $targetInfo): float
+    private CouplingConfig $config;
+
+    public function __construct(CouplingConfig $config)
     {
-        return CouplingConfig::resolveLevel($dependency, $targetInfo);
+        $this->config = $config;
     }
 
-    public function calculateDistance(string $classA, string $classB): int
+    public function calculateStrength(Dependency $dependency, ?ClassInfo $targetInfo): float
+    {
+        return $this->config->resolveLevel($dependency, $targetInfo);
+    }
+
+    public function calculateDistance(string $classA, string $classB): float
     {
         if ($classA === $classB) {
-            return 0;
+            return 0.0;
         }
 
         $partsA = explode('\\', $classA);
@@ -34,7 +41,8 @@ class CouplingScorer implements ScorerInterface
             }
         }
 
-        return ($countA + $countB) - 2 * $commonPrefix;
+        $rawDistance = ($countA + $countB) - 2 * $commonPrefix;
+        return $this->config->normalizeDistance($rawDistance);
     }
 
     /**

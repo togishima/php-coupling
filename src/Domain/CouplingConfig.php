@@ -10,6 +10,7 @@ class CouplingConfig
      * Maps basic dependency types to their default levels.
      */
     public const TYPE_MAP = [
+        Dependency::TYPE_EXTENDS => CouplingLevel::FUNCTIONAL,
         Dependency::TYPE_IMPLEMENTS => CouplingLevel::CONTRACT,
         Dependency::TYPE_USE_TRAIT => CouplingLevel::STRUCTURAL,
         Dependency::TYPE_NEW => CouplingLevel::FUNCTIONAL,
@@ -22,7 +23,7 @@ class CouplingConfig
     /**
      * Special rules based on target class type.
      */
-    public static function resolveLevel(Dependency $dependency, ?ClassInfo $targetInfo): float
+    public function resolveLevel(Dependency $dependency, ?ClassInfo $targetInfo): float
     {
         $type = $dependency->type;
         $targetType = $targetInfo ? $targetInfo->type : null;
@@ -54,7 +55,7 @@ class CouplingConfig
     /**
      * Normalizes distance to 0.0 - 1.0 (Same: 0.25, Different: 0.50, External: 1.0)
      */
-    public static function normalizeDistance(int $rawDistance): float
+    public function normalizeDistance(int $rawDistance): float
     {
         if ($rawDistance === 0) {
             return 0.25; // Same namespace
@@ -68,7 +69,7 @@ class CouplingConfig
     /**
      * Normalizes volatility to 0.0 - 1.0 (Low: 0.0, Medium: 0.5, High: 1.0)
      */
-    public static function normalizeVolatility(int $commitCount): float
+    public function normalizeVolatility(int $commitCount): float
     {
         if ($commitCount <= 2) {
             return 0.0;

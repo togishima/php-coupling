@@ -38,24 +38,28 @@ $parserFactory = new PhpParser\ParserFactory();
 $nativeParser = $parserFactory->createForNewestSupportedVersion();
 $parser = new \PhpCoupling\Infrastructure\PhpParserAdapter($nativeParser);
 $fileSystem = new \PhpCoupling\Infrastructure\RecursiveFileSystem();
-$traverser = new \PhpCoupling\Infrastructure\PhpParserTraverser();
+$traverser = new \PhpCoupling\Infrastructure\PhpParserTraverser(new \PhpParser\NodeTraverser());
 $factory = new \PhpCoupling\Domain\DomainFactory();
 
 $dbPath = '.php-coupling.db';
 if ($useDisk) {
     echo "Using SQLite Disk Repository (.php-coupling.db)\n";
-    $repository = new \PhpCoupling\Infrastructure\SqliteRepository($dbPath);
+    $pdo = new PDO("sqlite:$dbPath");
+    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $repository = new \PhpCoupling\Infrastructure\SqliteRepository($pdo, $factory);
     $repository->clear();
 } else {
     echo "Using SQLite In-Memory Repository (Fast & Clean)\n";
-    $repository = new \PhpCoupling\Infrastructure\SqliteRepository(':memory:');
+    $pdo = new PDO('sqlite::memory:');
+    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $repository = new \PhpCoupling\Infrastructure\SqliteRepository($pdo, $factory);
 }
 
 echo "Analyzing $targetDir ...\n";
 
 $files = $fileSystem->findPhpFiles($targetDir);
 echo "Phase 1 & 2: Parallel Analysis (Workers: $workerCount) ...\n";
-$orchestrator = new \PhpCoupling\Infrastructure\ParallelOrchestrator($workerCount);
+$orchestrator = new \PhpCoupling\Infrastructure\ParallelOrchestrator($factory, $workerCount);
 $orchestrator->run($files, $repository);
 
 $classCount = count($repository->getClassMap());
@@ -66,7 +70,8 @@ echo "Phase 2.5: Initializing Volatility Provider...\n";
 $volatilityProvider = new \PhpCoupling\Infrastructure\GitVolatilityProvider(dirname($targetDir));
 
 echo "Phase 3: Analyzing Coupling...\n";
-$scorer = new \PhpCoupling\Domain\CouplingScorer();
+$config = new \PhpCoupling\Domain\CouplingConfig();
+$scorer = new \PhpCoupling\Domain\CouplingScorer($config);
 $analyzer = new CouplingAnalyzer($repository, $scorer);
 $analysisResults = $analyzer->analyze();
 
