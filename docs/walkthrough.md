@@ -113,13 +113,45 @@ graph LR
     Main --> Repo[(SQLite Repository)]
 ```
 
+### Grouped Component Reporting
+Analysis results are now intuitively grouped by **top-level components** (namespaces), such as `Domain`, `Application`, and `Infrastructure`. This allows architects to:
+- Identify which packages have the highest "Coupling Debt".
+- Focused on repairing specific structural boundaries.
+- Track the overall health (Grade) of individual modules.
+
+### Flexible CLI Options
+- **FQCN by Default**: Full class names are displayed for precision.
+- **`--short` Flag**: Enables "Intelligent Abbreviation" (e.g., `P\I\V\ClassVisitor`) to keep reports compact and readable on small terminals.
+- **`--workers=N`**: Take full advantage of your multi-core CPU.
+- **`--disk`**: Analyze codebases of any size by offloading data to SQLite.
+
+## Final Architecture
+```mermaid
+graph LR
+    Main[Main Process] -- Pipes --> W1[Worker 1]
+    Main -- Pipes --> W2[Worker 2]
+    Main -- Pipes --> W3[Worker N]
+    
+    W1 -- JSON --> Main
+    W2 -- JSON --> Main
+    W3 -- JSON --> Main
+    
+    Main --> Repo[(SQLite Repository)]
+    Main --> Reporter[ConsoleReporter]
+```
+
 ## Results
-The parallel engine allows the tool to utilize all available CPU cores, making it feasible to analyze projects with 100k+ files in minutes rather than hours.
+The parallel engine allows the tool to utilize all available CPU cores, and the Clean Architecture ensures the tool remains a Grade A example of software design.
 
 ## How to Run
 ```bash
-# Analyze project
+# Analyze project (Standard)
 bin/php-coupling src
+
+# Analyze with compact names
+bin/php-coupling src --short
+
+# Large codebase with maximum parallelism
+bin/php-coupling /path/to/app --disk --workers=8
 ```
-The tool will automatically manage the temporary SQLite database during its execution.
 The analysis now accurately identifies **active coupling hotspots** by combining strong coupling, far distance, and recent volatility.
