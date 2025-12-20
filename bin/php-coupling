@@ -5,13 +5,29 @@ declare(strict_types=1);
 
 require __DIR__ . '/../vendor/autoload.php';
 
+use PhpCoupling\Application\AnalysisService;
+use PhpCoupling\Domain\DomainFactory;
+use PhpCoupling\Infrastructure\RecursiveFileSystem;
 use PhpCoupling\Presentation\Cli\Command\AnalyzeCommand;
 use Symfony\Component\Console\Application;
 
-$application = new Application('php-coupling', '1.0.0');
+$application = new Application('php-coupling', '1.1.0');
 
-$application->addCommand(new AnalyzeCommand());
+// Component wiring at the composition root
+$factory = new DomainFactory();
+$fileSystem = new RecursiveFileSystem();
+$config = new \PhpCoupling\Domain\CouplingConfig();
+$scorer = new \PhpCoupling\Domain\CouplingScorer($config);
 
+$service = new AnalysisService($factory, $fileSystem, $scorer);
+$reporterFactory = new \PhpCoupling\Presentation\ReporterFactory();
+
+$handler = new \PhpCoupling\Presentation\Cli\AnalyzeCliHandler($service, $reporterFactory);
+$command = new \Symfony\Component\Console\Command\Command();
+$handler->configure($command);
+$command->setCode([$handler, 'handle']);
+
+$application->addCommand($command);
 $application->setDefaultCommand('analyze', true);
 
 $application->run();
