@@ -6,17 +6,18 @@ namespace PhpCoupling\Analyzer;
 
 use PhpCoupling\Domain\ClassInfo;
 use PhpCoupling\Domain\Dependency;
+use PhpCoupling\Domain\CouplingScorer;
 
 class CouplingAnalyzer
 {
     /** @var array<string, ClassInfo> */
     private array $classMap;
-    private Domain\CouplingScorer $scorer;
+    private CouplingScorer $scorer;
 
     public function __construct(array $classMap)
     {
         $this->classMap = $classMap;
-        $this->scorer = new Domain\CouplingScorer();
+        $this->scorer = new CouplingScorer();
     }
 
     public function analyze(array $dependencies): array
