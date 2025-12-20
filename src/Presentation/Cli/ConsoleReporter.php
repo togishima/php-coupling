@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace PhpCoupling\Presentation\Cli;
 
 use PhpCoupling\Domain\CouplingLevel;
+use PhpCoupling\Presentation\ReporterInterface;
 
-class ConsoleReporter
+class ConsoleReporter implements ReporterInterface
 {
     private const RED = "\033[0;31m";
     private const GREEN = "\033[0;32m";
