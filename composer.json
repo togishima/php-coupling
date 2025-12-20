@@ -12,7 +12,15 @@
             "PhpCoupling\\": "src/"
         }
     },
+    "autoload-dev": {
+        "psr-4": {
+            "PhpCoupling\\Tests\\": "tests/"
+        }
+    },
     "config": {
         "sort-packages": true
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^9.6"
     }
 }
