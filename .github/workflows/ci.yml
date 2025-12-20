@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-analyze:
+    name: Build & Analyze
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        php-versions: ['8.2', '8.3', '8.4']
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: ${{ matrix.php-versions }}
+        extensions: json, mbstring, tokenizer
+        coverage: none
+
+    - name: Install Dependencies
+      run: composer install --prefer-dist --no-progress
+
+    - name: Run Static Analysis (PHPStan)
+      run: vendor/bin/phpstan analyze --no-progress --memory-limit=1G
+
+    - name: Run Architecture Analysis (php-coupling)
+      run: bin/php-coupling src --threshold=0.8 --fail-on-critical

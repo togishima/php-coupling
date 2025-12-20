@@ -73,6 +73,16 @@ This ensures that a file modified 100 times five years ago but left untouched si
   ```bash
   ./php-coupling.phar src
   ```
+
+### GitHub Actions CI (Phase 35)
+- **Workflow**: Created `.github/workflows/ci.yml`.
+- **Triggers**: Runs on `push` and `pull_request` to `main`.
+- **Matrix**: Tests against PHP 8.2, 8.3, and 8.4.
+- **Steps**:
+  1. **Checkout & Setup**: Installs PHP with required extensions.
+  2. **Dependencies**: `composer install`.
+  3. **Static Analysis**: Runs `phpstan` (Level 8).
+  4. **Architecture Analysis**: Runs `bin/php-coupling src` with strict gates (`--threshold=0.8 --fail-on-critical`).
   - Any **Critical (D/F)** architectural issues are found.
 
 ### Automated Verification
