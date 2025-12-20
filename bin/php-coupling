@@ -1,6 +1,8 @@
 #!/usr/bin/env php
 <?php
 
+declare(strict_types=1);
+
 require __DIR__ . '/../vendor/autoload.php';
 
 use PhpCoupling\Collector\ClassMapCollector;
@@ -14,105 +16,100 @@ if (!$targetDir || !is_dir($targetDir)) {
     exit(1);
 }
 
-echo "Analyzing $targetDir ...\n";
-
 $parserFactory = new PhpParser\ParserFactory();
 $nativeParser = $parserFactory->createForNewestSupportedVersion();
-$parser = new PhpCoupling\Infrastructure\PhpParserAdapter($nativeParser);
-$fileSystem = new PhpCoupling\Infrastructure\RecursiveFileSystem();
-$traverser = new PhpCoupling\Infrastructure\PhpParserTraverser();
-$factory = new PhpCoupling\Domain\DomainFactory();
+$parser = new \PhpCoupling\Infrastructure\PhpParserAdapter($nativeParser);
+$fileSystem = new \PhpCoupling\Infrastructure\RecursiveFileSystem();
+$traverser = new \PhpCoupling\Infrastructure\PhpParserTraverser();
+$factory = new \PhpCoupling\Domain\DomainFactory();
 
-// Phase 1: Class Map
+$dbPath = getcwd() . '/.php-coupling.db';
+$repository = new \PhpCoupling\Infrastructure\SqliteRepository($dbPath);
+$repository->clear();
+
+echo "Analyzing $targetDir ...\n";
+
 echo "Phase 1: Building Class Map...\n";
-$mapCollector = new ClassMapCollector($parser, $fileSystem, $traverser, $factory);
-$classMap = $mapCollector->collect($targetDir);
-echo "Found " . count($classMap) . " classes.\n";
+$classMapCollector = new ClassMapCollector($parser, $fileSystem, $traverser, $factory, $repository);
+$classMapCollector->collect($targetDir);
+$classCount = count($repository->getClassMap());
+echo "Found $classCount classes.\n";
 
-// Phase 2: Dependencies
 echo "Phase 2: Extracting Dependencies...\n";
-$depCollector = new DependencyCollector($parser, $fileSystem, $traverser, $factory);
-$dependencies = $depCollector->collect($targetDir);
-echo "Found " . count($dependencies) . " dependencies.\n";
+$dependencyCollector = new DependencyCollector($parser, $fileSystem, $traverser, $factory, $repository);
+$dependencyCollector->collect($targetDir);
+$depCount = count($repository->getDependencies());
+echo "Found $depCount dependencies.\n";
 
-// Phase 2.5: Volatility
 echo "Phase 2.5: Initializing Volatility Provider...\n";
-$volProvider = new PhpCoupling\Infrastructure\GitVolatilityProvider(dirname($targetDir));
+$volatilityProvider = new \PhpCoupling\Infrastructure\GitVolatilityProvider(dirname($targetDir));
 
-// Phase 3: Analysis
 echo "Phase 3: Analyzing Coupling...\n";
-$scorer = new PhpCoupling\Domain\CouplingScorer();
-$analyzer = new CouplingAnalyzer($classMap, $scorer);
-$results = $analyzer->analyze($dependencies);
+$scorer = new \PhpCoupling\Domain\CouplingScorer();
+$analyzer = new CouplingAnalyzer($repository, $scorer);
+$analysisResults = $analyzer->analyze();
 
-// Report
 echo "\nResults:\n";
-// ANSI Colors
+
 $red = "\033[0;31m";
-$yellow = "\033[1;33m";
-$cyan = "\033[0;36m";
+$yellow = "\033[0;33m";
 $reset = "\033[0m";
 
-echo sprintf("%-50s %-50s %-10s %-5s %-5s %-5s %-6s %-10s\n", "Source", "Target", "Type", "Dst", "Str", "Vol", "Score", "Grade");
-echo str_repeat("-", 165) . "\n";
+printf(
+    "%-50s %-50s %-10s %-5s %-5s %-5s %-6s %-9s\n",
+    "Source", "Target", "Type", "Dst", "Str", "Vol", "Score", "Grade"
+);
+echo str_repeat("-", 149) . "\n";
 
-$totalScore = 0;
+$totalBalance = 0;
 $count = 0;
-$disturbingCount = 0;
+$significantIssues = 0;
+$classMap = $repository->getClassMap(); // Optimization: fetch once for the loop
 
-foreach ($results as $result) {
-    if ($result['strength'] == 0) continue;
+foreach ($analysisResults as $res) {
+    if (!$res['isDisturbing']) continue;
+
+    $classInfo = $classMap[$res['target']] ?? null;
+    $filePath = $classInfo ? $classInfo->filePath : '';
+    $volatility = $volatilityProvider->getVolatility($filePath);
+
+    $balanceScore = $scorer->calculateBalanceScore($res['distance'], $res['strength'], $volatility);
+    $grade = \PhpCoupling\Domain\CouplingLevel::getGrade($balanceScore);
     
-    $targetClass = $result['target'];
-    $targetFile = $classMap[$targetClass]->filePath ?? null;
-    
-    // Get normalized volatility score directly from provider
-    $v = $targetFile ? $volProvider->getVolatility($targetFile) : 0.0;
-    
-    $s = $result['strength'];
-    $d = $result['distance'];
-    
-    $score = $scorer->calculateBalanceScore($s, $d, $v);
-    $totalScore += $score;
+    $totalBalance += $balanceScore;
     $count++;
-
-    $grade = 'F';
-    if ($score >= 0.8) $grade = 'A';
-    elseif ($score >= 0.6) $grade = 'B';
-    elseif ($score >= 0.4) $grade = 'C';
-    elseif ($score >= 0.2) $grade = 'D';
-
-    $isWarning = $score < 0.6;
+    $significantIssues++;
 
     $output = sprintf(
-        "%-50s %-50s %-10s %-5.2f %-5.2f %-5.2f %-6.2f %-10s",
-        substr($result['source'], 0, 50),
-        substr($result['target'], 0, 50),
-        $result['type'],
-        $d,
-        $s,
-        $v,
-        $score,
+        "%-50s %-50s %-10s %5.2f %5.2f %5.2f %6.2f %-9s",
+        substr($res['source'], -50),
+        substr($res['target'], -50),
+        $res['type'],
+        $res['distance'],
+        $res['strength'],
+        $volatility,
+        $balanceScore,
         $grade
     );
 
-    if ($isWarning) {
-        $color = ($score < 0.4) ? $red : $yellow;
-        $label = ($score < 0.4) ? " [CRITICAL]" : " [WARNING]";
-        echo $color . $output . $label . $reset . "\n";
-        $disturbingCount++;
+    if ($balanceScore < 0.4) {
+        echo $red . $output . " [CRITICAL]" . $reset . "\n";
+    } elseif ($balanceScore < 0.6) {
+        echo $yellow . $output . " [WARNING]" . $reset . "\n";
     } else {
         echo $output . "\n";
     }
 }
 
-$avgScore = $count > 0 ? $totalScore / $count : 1.0;
-$projectGrade = 'F';
-if ($avgScore >= 0.8) $projectGrade = 'A';
-elseif ($avgScore >= 0.6) $projectGrade = 'B';
-elseif ($avgScore >= 0.4) $projectGrade = 'C';
-elseif ($avgScore >= 0.2) $projectGrade = 'D';
-
 echo "\nAnalysis Complete.\n";
-echo "Average Balance Score: " . number_format($avgScore, 2) . " ($projectGrade)\n";
-echo "Found $disturbingCount significant issues.\n";
+if ($count > 0) {
+    $avgBalance = $totalBalance / $count;
+    printf("Average Balance Score: %.2f (%s)\n", $avgBalance, \PhpCoupling\Domain\CouplingLevel::getGrade($avgBalance));
+} else {
+    echo "No significant coupling issues found.\n";
+}
+echo "Found $significantIssues significant issues.\n";
+
+if (file_exists($dbPath)) {
+    unlink($dbPath);
+}

@@ -9,6 +9,7 @@ use PhpCoupling\Domain\ClassInfo;
 use PhpCoupling\Domain\DomainFactory;
 use PhpCoupling\Domain\FileSystemInterface;
 use PhpCoupling\Domain\ParserInterface;
+use PhpCoupling\Domain\RepositoryInterface;
 use PhpParser\Node;
 use PhpParser\NodeVisitorAbstract;
 
@@ -18,32 +19,29 @@ class ClassMapCollector
     private FileSystemInterface $fileSystem;
     private AstTraverserInterface $traverser;
     private DomainFactory $factory;
-
-    /** @var array<string, ClassInfo> */
-    private array $classMap = [];
+    private RepositoryInterface $repository;
 
     public function __construct(
         ParserInterface $parser,
         FileSystemInterface $fileSystem,
         AstTraverserInterface $traverser,
-        DomainFactory $factory
+        DomainFactory $factory,
+        RepositoryInterface $repository
     ) {
         $this->parser = $parser;
         $this->fileSystem = $fileSystem;
         $this->traverser = $traverser;
         $this->factory = $factory;
+        $this->repository = $repository;
     }
 
-    public function collect(string $directory): array
+    public function collect(string $directory): void
     {
-        $this->classMap = [];
         $files = $this->fileSystem->findPhpFiles($directory);
 
         foreach ($files as $filePath) {
             $this->scanFile($filePath);
         }
-
-        return $this->classMap;
     }
 
     private function scanFile(string $filePath): void
@@ -56,16 +54,16 @@ class ClassMapCollector
                 return;
             }
 
-            $visitor = new class($this->classMap, $filePath, $this->factory) extends NodeVisitorAbstract {
-                private array $classMap;
+            $visitor = new class($filePath, $this->factory, $this->repository) extends NodeVisitorAbstract {
                 private string $filePath;
                 private DomainFactory $factory;
+                private RepositoryInterface $repository;
 
-                public function __construct(array &$classMap, string $filePath, DomainFactory $factory)
+                public function __construct(string $filePath, DomainFactory $factory, RepositoryInterface $repository)
                 {
-                    $this->classMap = &$classMap;
                     $this->filePath = $filePath;
                     $this->factory = $factory;
+                    $this->repository = $repository;
                 }
 
                 public function enterNode(Node $node)
@@ -84,8 +82,9 @@ class ClassMapCollector
                             }
                         }
 
-                        // Store in map via factory
-                        $this->classMap[$name] = $this->factory->createClassInfo($name, $this->filePath, $type);
+                        // Save to repository via factory
+                        $classInfo = $this->factory->createClassInfo($name, $this->filePath, $type);
+                        $this->repository->saveClass($classInfo);
                     }
                     return null;
                 }
@@ -94,7 +93,6 @@ class ClassMapCollector
             $this->traverser->traverse($stmts, [$visitor]);
 
         } catch (\Throwable $e) {
-            // Ignore parse errors for now
             error_log("Failed to parse $filePath: " . $e->getMessage());
         }
     }

@@ -37,4 +37,13 @@ final class CouplingLevel
     {
         return self::labels()[(string)$level] ?? 'Unknown';
     }
+
+    public static function getGrade(float $score): string
+    {
+        if ($score >= 0.8) return 'A';
+        if ($score >= 0.6) return 'B';
+        if ($score >= 0.4) return 'C';
+        if ($score >= 0.2) return 'D';
+        return 'F';
+    }
 }

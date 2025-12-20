@@ -7,22 +7,24 @@ namespace PhpCoupling\Analyzer;
 use PhpCoupling\Domain\ClassInfo;
 use PhpCoupling\Domain\Dependency;
 use PhpCoupling\Domain\ScorerInterface;
+use PhpCoupling\Domain\RepositoryInterface;
 
 class CouplingAnalyzer
 {
-    /** @var array<string, ClassInfo> */
-    private array $classMap;
+    private RepositoryInterface $repository;
     private ScorerInterface $scorer;
 
-    public function __construct(array $classMap, ScorerInterface $scorer)
+    public function __construct(RepositoryInterface $repository, ScorerInterface $scorer)
     {
-        $this->classMap = $classMap;
+        $this->repository = $repository;
         $this->scorer = $scorer;
     }
 
-    public function analyze(array $dependencies): array
+    public function analyze(): array
     {
         $results = [];
+        $classMap = $this->repository->getClassMap();
+        $dependencies = $this->repository->getDependencies();
 
         foreach ($dependencies as $dependency) {
             // Self dependency ignored
@@ -31,9 +33,9 @@ class CouplingAnalyzer
             }
 
             // Resolve target class info
-            $targetInfo = $this->classMap[$dependency->targetClass] ?? null;
+            $targetInfo = $classMap[$dependency->targetClass] ?? null;
 
-             // Calculate metrics via Scorer
+            // Calculate metrics via Scorer
             $rawDistance = $this->scorer->calculateDistance($dependency->sourceClass, $dependency->targetClass);
             $distance = \PhpCoupling\Domain\CouplingConfig::normalizeDistance($rawDistance);
             $strength = $this->scorer->calculateStrength($dependency, $targetInfo);

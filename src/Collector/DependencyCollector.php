@@ -9,6 +9,7 @@ use PhpCoupling\Domain\Dependency;
 use PhpCoupling\Domain\DomainFactory;
 use PhpCoupling\Domain\FileSystemInterface;
 use PhpCoupling\Domain\ParserInterface;
+use PhpCoupling\Domain\RepositoryInterface;
 use PhpParser\Node;
 use PhpParser\NodeVisitorAbstract;
 
@@ -18,35 +19,29 @@ class DependencyCollector
     private FileSystemInterface $fileSystem;
     private AstTraverserInterface $traverser;
     private DomainFactory $factory;
-
-    /** @var Dependency[] */
-    private array $dependencies = [];
+    private RepositoryInterface $repository;
 
     public function __construct(
         ParserInterface $parser,
         FileSystemInterface $fileSystem,
         AstTraverserInterface $traverser,
-        DomainFactory $factory
+        DomainFactory $factory,
+        RepositoryInterface $repository
     ) {
         $this->parser = $parser;
         $this->fileSystem = $fileSystem;
         $this->traverser = $traverser;
         $this->factory = $factory;
+        $this->repository = $repository;
     }
 
-    /**
-     * @return Dependency[]
-     */
-    public function collect(string $directory): array
+    public function collect(string $directory): void
     {
-        $this->dependencies = [];
         $files = $this->fileSystem->findPhpFiles($directory);
 
         foreach ($files as $filePath) {
             $this->scanFile($filePath);
         }
-
-        return $this->dependencies;
     }
 
     private function scanFile(string $filePath): void
@@ -59,15 +54,15 @@ class DependencyCollector
                 return;
             }
 
-            $visitor = new class($this->dependencies, $this->factory) extends NodeVisitorAbstract {
-                private array $dependencies;
+            $visitor = new class($this->factory, $this->repository) extends NodeVisitorAbstract {
                 private DomainFactory $factory;
+                private RepositoryInterface $repository;
                 private ?string $currentClass = null;
 
-                public function __construct(array &$dependencies, DomainFactory $factory)
+                public function __construct(DomainFactory $factory, RepositoryInterface $repository)
                 {
-                    $this->dependencies = &$dependencies;
                     $this->factory = $factory;
+                    $this->repository = $repository;
                 }
 
                 public function enterNode(Node $node)
@@ -142,7 +137,7 @@ class DependencyCollector
                         foreach ($node->params as $param) {
                             $typeName = $this->getTypeName($param->type);
                             if ($typeName) {
-                                $this->addDependency($typeName, Dependency::TYPE_METHOD_PARAM, $param->getLine());
+                                $this->addDependency($typeName, Dependency::TYPE_METHOD_PARAM, $node->getLine());
                             }
                         }
                         $returnTypeName = $this->getTypeName($node->returnType);
@@ -165,17 +160,17 @@ class DependencyCollector
 
                 private function addDependency(string $target, string $type, int $line): void
                 {
-                    // Filter out built-in types
                     if (in_array(strtolower($target), ['self', 'static', 'parent', 'string', 'int', 'bool', 'void', 'array', 'iterable', 'object'])) {
                         return;
                     }
 
-                    $this->dependencies[] = $this->factory->createDependency(
+                    $dependency = $this->factory->createDependency(
                         $this->currentClass,
                         $target,
                         $type,
                         $line
                     );
+                    $this->repository->saveDependency($dependency);
                 }
             };
 
