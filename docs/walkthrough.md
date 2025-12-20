@@ -63,7 +63,8 @@ This ensures that a file modified 100 times five years ago but left untouched si
 ### PHAR Packaging (Phase 34)
 - **Tooling**: Integrated `humbug/box` for building the PHAR.
 - **Dependency Handling**: Downgraded `symfony/console` to `^7.0` to resolve conflicts with Box.
-- **Worker Architecture**: Refactored `ParserWorker.php` into `WorkerCommand` (`php-coupling worker`) to ensure parallel processing works correctly within the PHAR environment.
+- **Worker Architecture**: Refactored `ParserWorker.php` into `WorkerCliHandler` (POPO) invoked via `php-coupling worker`.
+  - **Architecture Fix**: Replaced initial `WorkerCommand` (`extends Command`) with `WorkerCliHandler` to maintain "Composition over Inheritance" and prevent coupling score degradation.
 - **How to Build**:
   ```bash
   vendor/bin/box compile

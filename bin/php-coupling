@@ -15,7 +15,11 @@ $application = new Application('php-coupling', '1.1.0');
 
 // TRAP: specific worker mode to bypass single-command default behavior
 if (isset($argv[1]) && $argv[1] === 'worker') {
-    $workerCommand = new \PhpCoupling\Presentation\Cli\Command\WorkerCommand();
+    $workerHandler = new \PhpCoupling\Presentation\Cli\WorkerCliHandler();
+    $workerCommand = new \Symfony\Component\Console\Command\Command();
+    $workerHandler->configure($workerCommand);
+    $workerCommand->setCode([$workerHandler, 'handle']);
+
     $application->addCommand($workerCommand);
     // Do not use single command mode (true), so "worker" acts as the command name
     $application->setDefaultCommand('worker');
