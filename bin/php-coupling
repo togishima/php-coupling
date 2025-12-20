@@ -87,7 +87,9 @@ $reporter->printHeader();
 
 $totalBalance = 0;
 $count = 0;
-$significantIssues = 0;
+$criticalIssues = 0;
+$warningIssues = 0;
+$gradeCounts = ['A' => 0, 'B' => 0, 'C' => 0, 'D' => 0, 'F' => 0];
 
 // Group results by top-level component
 $groupedResults = [];
@@ -107,14 +109,23 @@ foreach ($groupedResults as $component => $results) {
     foreach ($results as $res) {
         $totalBalance += $res['balanceScore'];
         $count++;
-        $significantIssues++;
+        
+        $grade = $res['grade'];
+        $gradeCounts[$grade] = ($gradeCounts[$grade] ?? 0) + 1;
+        
+        if (in_array($grade, ['D', 'F'])) {
+            $criticalIssues++;
+        } elseif ($grade === 'C') {
+            $warningIssues++;
+        }
+        
         $reporter->printRow($res);
     }
 }
 
 $avgBalance = $count > 0 ? $totalBalance / $count : 0.0;
 $avgGrade = CouplingLevel::getGrade($avgBalance);
-$reporter->printSummary($count, $totalBalance, $significantIssues, $avgGrade);
+$reporter->printSummary($count, $totalBalance, $criticalIssues, $warningIssues, $avgGrade, $gradeCounts);
 
 $endTime = microtime(true);
 $reporter->printMetrics($endTime - $startTime, memory_get_peak_usage(true) / 1024 / 1024);

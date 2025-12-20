@@ -114,28 +114,37 @@ class ConsoleReporter
         return $result;
     }
 
-    public function printSummary(int $count, float $totalBalance, int $significantIssues, string $avgGrade): void
+    public function printSummary(int $count, float $totalBalance, int $criticalIssues, int $warningIssues, string $avgGrade, array $gradeDistribution): void
     {
         $avgBalance = $count > 0 ? $totalBalance / $count : 0.0;
         $color = $this->getGradeColor($avgGrade);
         
         echo "\n" . self::BOLD . self::CYAN . "📊 Architecture Health Dashboard" . self::RESET . "\n";
-        echo self::CYAN . str_repeat("━", 60) . self::RESET . "\n";
+        echo self::CYAN . str_repeat("━", 75) . self::RESET . "\n";
         
-        printf("  %-30s : %d\n", "Classes Analyzed", $count);
-        $issueColor = $significantIssues === 0 ? self::GREEN : ($significantIssues < 5 ? self::YELLOW : self::RED);
-        printf("  %-30s : %s%d %s%s\n", "Significant Issues Found", $issueColor, $significantIssues, $significantIssues > 0 ? "⚠" : "✓", self::RESET);
+        printf("  %-30s : %d\n", "Dependencies Analyzed", $count);
+        printf("  %-30s : %s%d %s%s\n", "Critical Issues (D/F)", self::RED, $criticalIssues, $criticalIssues > 0 ? "✘" : "✓", self::RESET);
+        printf("  %-30s : %s%d %s%s\n", "Architecture Warnings (C)", self::YELLOW, $warningIssues, $warningIssues > 0 ? "⚠" : "✓", self::RESET);
         
         echo "  " . str_repeat("╌", 40) . "\n";
         
-        $barWidth = 30;
+        // Grade Distribution Row
+        echo "  " . self::BOLD . "Grade Distribution:" . self::RESET . "  ";
+        foreach (['A', 'B', 'C', 'D', 'F'] as $g) {
+            $gCount = $gradeDistribution[$g] ?? 0;
+            $gColor = $this->getGradeColor($g);
+            printf("%s %-2s: %-3d %s ", $gColor, $g, $gCount, self::RESET);
+        }
+        echo "\n  " . str_repeat("╌", 40) . "\n";
+
+        $barWidth = 40;
         $filled = (int)($avgBalance * $barWidth);
         $bar = self::GREEN . str_repeat("█", $filled) . self::RESET . str_repeat("░", $barWidth - $filled);
         
         printf("  %-30s : %s [%.2f]\n", "Overall Balance Score", $bar, $avgBalance);
         printf("  %-30s : %s%s%s\n", "Project Grade", self::BOLD . $color, $avgGrade, self::RESET);
         
-        echo self::CYAN . str_repeat("━", 60) . self::RESET . "\n";
+        echo self::CYAN . str_repeat("━", 75) . self::RESET . "\n";
     }
 
     public function printMetrics(float $duration, float $peakMemory): void
