@@ -15,26 +15,45 @@ This tool identifying problematic structural patterns by combining **Coupling St
 - **Automation Ready**: First-class support for Markdown reporting and CI quality gates (exit codes based on custom thresholds).
 - **Clean Architecture**: Built following strict Clean Architecture principles, serving as a Grade-A example of its own methodology.
 
-## 🛠 Installation
+## 🐳 Docker Usage (Recommended)
+
+Run without installing PHP locally:
 
 ```bash
-# Clone and install
+docker run --rm -v $(pwd):/app ghcr.io/togishima/php-coupling:latest src
+```
+
+## 🛠 Installation (Composite/PHAR)
+
+Requirements: **PHP 8.4+**
+
+### Via PHAR (Single Binary)
+Download the latest `php-coupling.phar` from Releases.
+
+```bash
+chmod +x php-coupling.phar
+./php-coupling.phar src
+```
+
+### Via Composer (Source)
+```bash
 git clone https://github.com/togishima/php-coupling.git
 cd php-coupling
 composer install
+bin/php-coupling src
 ```
 
 ## 📊 Usage
 
 ```bash
 # Standard analysis
-bin/php-coupling src
+php-coupling src
 
 # For massive projects
-bin/php-coupling src --disk --workers=8
+php-coupling src --disk --workers=8
 
 # Compact reporting (Abbreviated namespaces)
-bin/php-coupling src --short
+php-coupling src --short
 ```
 
 ### Advanced Options
@@ -54,7 +73,7 @@ Enforce architectural standards in your automated pipelines:
 
 ```bash
 # Fail if score < 0.8 or if any D/F grades exist
-bin/php-coupling src --threshold=0.8 --fail-on-critical
+docker run --rm -v $(pwd):/app ghcr.io/togishima/php-coupling:latest src --threshold=0.8 --fail-on-critical
 ```
 
 ## 🧠 Understanding the Balance Score

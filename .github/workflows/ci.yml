@@ -8,32 +8,7 @@ on:
 
 jobs:
   test:
-    name: Test (PHP ${{ matrix.php-versions }})
-    runs-on: ubuntu-latest
-
-    strategy:
-      matrix:
-        php-versions: ['7.4', '8.0', '8.1', '8.2', '8.3', '8.4']
-
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
-
-    - name: Setup PHP
-      uses: shivammathur/setup-php@v2
-      with:
-        php-version: ${{ matrix.php-versions }}
-        extensions: json, mbstring, tokenizer
-        coverage: none
-
-    - name: Install Dependencies (production only)
-      run: composer install --prefer-dist --no-progress --no-dev --ignore-platform-req=php
-
-    - name: Run Architecture Analysis (php-coupling)
-      run: bin/php-coupling src --threshold=0.8 --fail-on-critical
-
-  static-analysis:
-    name: Static Analysis (PHPStan)
+    name: Test & Analyze
     runs-on: ubuntu-latest
 
     steps:
@@ -50,22 +25,25 @@ jobs:
     - name: Install Dependencies
       run: composer install --prefer-dist --no-progress
 
-    - name: Run PHPStan
+    - name: Run Static Analysis (PHPStan)
       run: vendor/bin/phpstan analyze --no-progress --memory-limit=1G
+
+    - name: Run Architecture Analysis (php-coupling)
+      run: bin/php-coupling src --threshold=0.8 --fail-on-critical
 
   build-phar:
     name: Build PHAR
     runs-on: ubuntu-latest
-    needs: [test, static-analysis]
+    needs: test
 
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
 
-    - name: Setup PHP 8.3 (for PHAR build)
+    - name: Setup PHP
       uses: shivammathur/setup-php@v2
       with:
-        php-version: '8.3'
+        php-version: '8.4'
         extensions: json, mbstring, tokenizer, phar
         ini-values: phar.readonly=0
         coverage: none
