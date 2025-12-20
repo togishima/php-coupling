@@ -27,6 +27,13 @@ class CouplingConfig
         $type = $dependency->type;
         $targetType = $targetInfo ? $targetInfo->type : null;
 
+        // Rule: External dependencies with strong coupling are INTRUSIVE
+        if ($targetInfo === null) {
+            if (in_array($type, [Dependency::TYPE_NEW, Dependency::TYPE_STATIC_CALL, Dependency::TYPE_EXTENDS])) {
+                return CouplingLevel::INTRUSIVE;
+            }
+        }
+
         // Rule: Extends depends on target type
         if ($type === Dependency::TYPE_EXTENDS) {
             if ($targetType === ClassInfo::TYPE_ABSTRACT) {

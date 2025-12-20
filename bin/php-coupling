@@ -17,17 +17,21 @@ if (!is_dir($targetDir)) {
 echo "Analyzing $targetDir ...\n";
 
 $parserFactory = new PhpParser\ParserFactory();
-$parser = $parserFactory->createForNewestSupportedVersion();
+$nativeParser = $parserFactory->createForNewestSupportedVersion();
+$parser = new PhpCoupling\Infrastructure\PhpParserAdapter($nativeParser);
+$fileSystem = new PhpCoupling\Infrastructure\RecursiveFileSystem();
+$traverser = new PhpCoupling\Infrastructure\PhpParserTraverser();
+$factory = new PhpCoupling\Domain\DomainFactory();
 
 // Phase 1: Class Map
 echo "Phase 1: Building Class Map...\n";
-$mapCollector = new ClassMapCollector($parser);
+$mapCollector = new ClassMapCollector($parser, $fileSystem, $traverser, $factory);
 $classMap = $mapCollector->collect($targetDir);
 echo "Found " . count($classMap) . " classes.\n";
 
 // Phase 2: Dependencies
 echo "Phase 2: Extracting Dependencies...\n";
-$depCollector = new DependencyCollector($parser);
+$depCollector = new DependencyCollector($parser, $fileSystem, $traverser, $factory);
 $dependencies = $depCollector->collect($targetDir);
 echo "Found " . count($dependencies) . " dependencies.\n";
 
