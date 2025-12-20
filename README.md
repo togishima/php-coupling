@@ -44,10 +44,16 @@ Then run `composer update ogi/php-coupling`.
 
 ## 📊 Usage
 
-Analyze your project's `src` directory:
+Analyze your project's `src` directory (Fast In-Memory mode by default):
 
 ```bash
 bin/php-coupling path/to/src
+```
+
+For massive projects (100k+ files), use **Disk mode** to save memory by persistng the index to a local SQLite file:
+
+```bash
+bin/php-coupling path/to/src --disk
 ```
 
 ### Understanding the Output

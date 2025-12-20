@@ -9,10 +9,23 @@ use PhpCoupling\Collector\ClassMapCollector;
 use PhpCoupling\Collector\DependencyCollector;
 use PhpCoupling\Analyzer\CouplingAnalyzer;
 
-$targetDir = realpath($argv[1] ?? getcwd() . '/src');
+$args = $argv;
+$useDisk = false;
+$targetDirArg = null;
+
+foreach ($args as $i => $arg) {
+    if ($i === 0) continue;
+    if ($arg === '--disk') {
+        $useDisk = true;
+    } else {
+        $targetDirArg = $arg;
+    }
+}
+
+$targetDir = realpath($targetDirArg ?? getcwd() . '/src');
 
 if (!$targetDir || !is_dir($targetDir)) {
-    echo "Directory not found: " . ($argv[1] ?? getcwd() . '/src') . "\n";
+    echo "Directory not found: " . ($targetDirArg ?? getcwd() . '/src') . "\n";
     exit(1);
 }
 
@@ -23,9 +36,15 @@ $fileSystem = new \PhpCoupling\Infrastructure\RecursiveFileSystem();
 $traverser = new \PhpCoupling\Infrastructure\PhpParserTraverser();
 $factory = new \PhpCoupling\Domain\DomainFactory();
 
-$dbPath = getcwd() . '/.php-coupling.db';
-$repository = new \PhpCoupling\Infrastructure\SqliteRepository($dbPath);
-$repository->clear();
+$dbPath = '.php-coupling.db';
+if ($useDisk) {
+    echo "Using SQLite Disk Repository (.php-coupling.db)\n";
+    $repository = new \PhpCoupling\Infrastructure\SqliteRepository($dbPath);
+    $repository->clear();
+} else {
+    echo "Using SQLite In-Memory Repository (Fast & Clean)\n";
+    $repository = new \PhpCoupling\Infrastructure\SqliteRepository(':memory:');
+}
 
 echo "Analyzing $targetDir ...\n";
 
