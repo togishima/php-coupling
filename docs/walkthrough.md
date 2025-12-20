@@ -20,8 +20,8 @@ Initial analysis identified "Global Complexity" (Grade D) in the tool itself. We
 ### Verification Results
 
 ### Project Stats
-- **Classes Found**: ~24
-- **Dependencies Found**: ~120
+- **Classes Found**: 24
+- **Dependencies Found**: 111
 - **Average Balance Score**: **0.93 (A)** 🏆🚀
 
 ### Improved Analysis Results
