@@ -1,0 +1,79 @@
+#!/usr/bin/env php
+<?php
+
+require __DIR__ . '/../vendor/autoload.php';
+
+use PhpCoupling\Collector\ClassMapCollector;
+use PhpCoupling\Collector\DependencyCollector;
+use PhpCoupling\Analyzer\CouplingAnalyzer;
+
+$targetDir = $argv[1] ?? getcwd() . '/src';
+
+if (!is_dir($targetDir)) {
+    echo "Directory not found: $targetDir\n";
+    exit(1);
+}
+
+echo "Analyzing $targetDir ...\n";
+
+// Phase 1: Class Map
+echo "Phase 1: Building Class Map...\n";
+$mapCollector = new ClassMapCollector();
+$classMap = $mapCollector->collect($targetDir);
+echo "Found " . count($classMap) . " classes.\n";
+
+// Phase 2: Dependencies
+echo "Phase 2: Extracting Dependencies...\n";
+$depCollector = new DependencyCollector();
+$dependencies = $depCollector->collect($targetDir);
+echo "Found " . count($dependencies) . " dependencies.\n";
+
+// Phase 2.5: Volatility
+echo "Phase 2.5: Calculating Volatility...\n";
+$volCollector = new PhpCoupling\Collector\VolatilityCollector();
+$volatilityMap = $volCollector->collect($targetDir);
+echo "Volatility calculated for " . count($volatilityMap) . " files.\n";
+
+// Phase 3: Analysis
+echo "Phase 3: Analyzing Coupling...\n";
+$analyzer = new CouplingAnalyzer($classMap);
+$results = $analyzer->analyze($dependencies);
+
+// Report
+echo "\nResults:\n";
+echo sprintf("%-50s %-50s %-10s %-5s %-5s %-5s\n", "Source", "Target", "Type", "Dst", "Str", "Vol");
+echo str_repeat("-", 140) . "\n";
+
+$disturbingCount = 0;
+
+foreach ($results as $result) {
+    if ($result['strength'] == 0 && $result['distance'] == 0) continue; // Skip noise
+    
+    // Lookup target file volatility
+    $targetClass = $result['target'];
+    $targetFile = $classMap[$targetClass]->filePath ?? null;
+    $targetVol = $targetFile ? ($volatilityMap[$targetFile] ?? 0) : 0;
+
+    $line = sprintf(
+        "%-50s %-50s %-10s %-5d %-5d %-5d",
+        substr($result['source'], 0, 50),
+        substr($result['target'], 0, 50),
+        $result['type'],
+        $result['distance'],
+        $result['strength'],
+        $targetVol
+    );
+    
+    if ($result['isDisturbing']) {
+         $line .= " [WARNING]";
+         if ($targetVol > 5) {
+             $line .= " [HIGH_VOLATILITY]";
+         }
+        $disturbingCount++;
+    }
+    
+    echo $line . "\n";
+}
+
+echo "\nAnalysis Complete.\n";
+echo "Found $disturbingCount disturbing couplings.\n";
