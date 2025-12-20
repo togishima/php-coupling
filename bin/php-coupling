@@ -15,9 +15,11 @@ use PhpCoupling\Infrastructure\SqliteRepository;
 use PhpCoupling\Domain\DomainFactory;
 use PhpCoupling\Domain\CouplingConfig;
 use PhpCoupling\Domain\CouplingScorer;
+use PhpCoupling\Domain\CouplingLevel;
 
 $args = $argv;
 $useDisk = false;
+$shorten = false;
 $workerCount = 4;
 $targetDirArg = null;
 
@@ -25,6 +27,8 @@ for ($i = 1; $i < count($args); $i++) {
     $arg = $args[$i];
     if ($arg === '--disk') {
         $useDisk = true;
+    } elseif ($arg === '--short') {
+        $shorten = true;
     } elseif (strpos($arg, '--workers=') === 0) {
         $workerCount = (int)substr($arg, 10);
     } else {
@@ -39,7 +43,7 @@ if (!$targetDir || !is_dir($targetDir)) {
     exit(1);
 }
 
-$reporter = new ConsoleReporter();
+$reporter = new ConsoleReporter($shorten);
 $factory = new DomainFactory();
 $fileSystem = new \PhpCoupling\Infrastructure\RecursiveFileSystem();
 
@@ -85,18 +89,31 @@ $totalBalance = 0;
 $count = 0;
 $significantIssues = 0;
 
+// Group results by top-level component
+$groupedResults = [];
 foreach ($analysisResults as $res) {
     if (!$res['isDisturbing']) continue;
 
-    $totalBalance += $res['balanceScore'];
-    $count++;
-    $significantIssues++;
+    $parts = explode('\\', $res['source']);
+    $component = (count($parts) >= 2) ? $parts[1] : 'Root';
+    $groupedResults[$component][] = $res;
+}
 
-    $reporter->printRow($res);
+// Ensure stable output order
+ksort($groupedResults);
+
+foreach ($groupedResults as $component => $results) {
+    $reporter->printGroupHeader($component);
+    foreach ($results as $res) {
+        $totalBalance += $res['balanceScore'];
+        $count++;
+        $significantIssues++;
+        $reporter->printRow($res);
+    }
 }
 
 $avgBalance = $count > 0 ? $totalBalance / $count : 0.0;
-$avgGrade = \PhpCoupling\Domain\CouplingLevel::getGrade($avgBalance);
+$avgGrade = CouplingLevel::getGrade($avgBalance);
 $reporter->printSummary($count, $totalBalance, $significantIssues, $avgGrade);
 
 $endTime = microtime(true);

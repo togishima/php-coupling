@@ -12,6 +12,13 @@ class ConsoleReporter
     private const YELLOW = "\033[0;33m";
     private const RESET = "\033[0m";
 
+    private bool $shorten;
+
+    public function __construct(bool $shorten = false)
+    {
+        $this->shorten = $shorten;
+    }
+
     public function printHeader(): void
     {
         printf(
@@ -21,6 +28,11 @@ class ConsoleReporter
         echo str_repeat("-", 149) . "\n";
     }
 
+    public function printGroupHeader(string $groupName): void
+    {
+        echo "\n" . self::YELLOW . "=== Component: $groupName ===" . self::RESET . "\n";
+    }
+
     public function printRow(array $res): void
     {
         $balanceScore = $res['balanceScore'];
@@ -28,8 +40,8 @@ class ConsoleReporter
         
         $output = sprintf(
             "%-50s %-50s %-10s %5.2f %5.2f %5.2f %6.2f %-9s",
-            substr($res['source'], -50),
-            substr($res['target'], -50),
+            $this->formatClassName($res['source'], 50),
+            $this->formatClassName($res['target'], 50),
             $res['type'],
             $res['distance'],
             $res['strength'],
@@ -45,6 +57,34 @@ class ConsoleReporter
         } else {
             echo $output . "\n";
         }
+    }
+
+    private function formatClassName(string $name, int $maxLength): string
+    {
+        // Default to FQDN if shortening is not requested
+        if (!$this->shorten) {
+            return $name;
+        }
+
+        if (strlen($name) <= $maxLength) {
+            return $name;
+        }
+
+        $parts = explode('\\', $name);
+        $className = array_pop($parts);
+        
+        // Abbreviate namespaces: PhpCoupling\Infrastructure -> P\I
+        $abbreviatedParts = array_map(function($part) {
+            return $part !== '' ? $part[0] : '';
+        }, $parts);
+
+        $result = implode('\\', $abbreviatedParts) . '\\' . $className;
+
+        if (strlen($result) > $maxLength) {
+            return '...' . substr($result, -($maxLength - 3));
+        }
+
+        return $result;
     }
 
     public function printSummary(int $count, float $totalBalance, int $significantIssues, string $avgGrade): void
