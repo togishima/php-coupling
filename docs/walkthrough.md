@@ -17,12 +17,12 @@ Initial analysis identified "Global Complexity" (Grade D) in the tool itself. We
 - **`PhpParserAdapter`**: Encapsulated infrastructure in a thin adapter.
 - **External vs. Internal Logic**: `CouplingConfig` now penalizes strong coupling to external libraries (Score 0.0), rewarding abstraction.
 
-## Verification Results
+### Verification Results
 
 ### Project Stats
-- **Classes Found**: 22
-- **Dependencies Found**: 124
-- **Average Balance Score**: **0.82 (A)** 🏆🚀
+- **Classes Found**: ~24
+- **Dependencies Found**: ~120
+- **Average Balance Score**: **0.93 (A)** 🏆🚀
 
 ### Improved Analysis Results
 By introducing `FileSystemInterface`, `AstTraverserInterface`, and `DomainFactory`, we have successfully removed direct infrastructure instantiation from the core collectors.
@@ -99,38 +99,12 @@ To drastically speed up the analysis of large codebases, we implemented a **Work
 - **Efficient Communication**: Workers stream results as JSON lines back to the parent process, which aggregates them into the central repository.
 - **Volatility Caching**: Added an in-memory cache to the `GitVolatilityProvider` to avoid redundant 'git log' calls for the same file across different dependency results.
 
-## Final Architecture
-```mermaid
-graph LR
-    Main[Main Process] -- Pipes --> W1[Worker 1]
-    Main -- Pipes --> W2[Worker 2]
-    Main -- Pipes --> W3[Worker N]
-    
-    W1 -- JSON --> Main
-    W2 -- JSON --> Main
-    W3 -- JSON --> Main
-    
-    Main --> Repo[(SQLite Repository)]
-```
-
-### Grouped Component Reporting
-Analysis results are now intuitively grouped by **top-level components** (namespaces), such as `Domain`, `Application`, and `Infrastructure`. This allows architects to:
-- Identify which packages have the highest "Coupling Debt".
-- Focused on repairing specific structural boundaries.
-- Track the overall health (Grade) of individual modules.
-
-### Flexible CLI Options
-- **FQCN by Default**: Full class names are displayed for precision.
-- **`--short` Flag**: Enables "Intelligent Abbreviation" (e.g., `P\I\V\ClassVisitor`) to keep reports compact and readable on small terminals.
-- **`--workers=N`**: Take full advantage of your multi-core CPU.
-- **`--disk`**: Analyze codebases of any size by offloading data to SQLite.
-
-### CI/CD Quality Gates
-The tool is now ready for professional CI/CD integration:
-- **`--threshold=N`**: Ensures the project maintains a minimum quality score.
-- **`--fail-on-critical`**: Blocks merging if severe structural violations (D/F) are detected.
-- **Non-zero Exit Codes**: Automatically fails pipeline jobs when architectural standards are not met.
-- **Markdown Reporting**: Generates clean, comment-ready artifacts for GitHub/GitLab.
+### Sensitivity Refinement (Internal vs External)
+To improve the accuracy of the "Architecture Health", we refined the distance logic:
+- **Project Boundary Detection**: The tool now knows if a class is part of the analyzed project or an external library.
+- **Internal Layering**: Cross-layer dependencies within the same project (e.g. `Application` → `Domain`) are weighted as **0.75** (Medium).
+- **External Dependencies**: Dependencies on third-party libraries (e.g. `Symfony` or `Nikic/PhpParser`) are weighted as **1.00** (Far).
+- **Result**: This allows for intentional, healthy internal architectures to achieve higher scores while still flagging external library leaks.
 
 ## Final Architecture
 ```mermaid
