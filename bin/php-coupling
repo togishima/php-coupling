@@ -7,10 +7,10 @@ use PhpCoupling\Collector\ClassMapCollector;
 use PhpCoupling\Collector\DependencyCollector;
 use PhpCoupling\Analyzer\CouplingAnalyzer;
 
-$targetDir = $argv[1] ?? getcwd() . '/src';
+$targetDir = realpath($argv[1] ?? getcwd() . '/src');
 
-if (!is_dir($targetDir)) {
-    echo "Directory not found: $targetDir\n";
+if (!$targetDir || !is_dir($targetDir)) {
+    echo "Directory not found: " . ($argv[1] ?? getcwd() . '/src') . "\n";
     exit(1);
 }
 
@@ -36,10 +36,8 @@ $dependencies = $depCollector->collect($targetDir);
 echo "Found " . count($dependencies) . " dependencies.\n";
 
 // Phase 2.5: Volatility
-echo "Phase 2.5: Calculating Volatility...\n";
-$volCollector = new PhpCoupling\Collector\VolatilityCollector();
-$volatilityMap = $volCollector->collect($targetDir);
-echo "Volatility calculated for " . count($volatilityMap) . " files.\n";
+echo "Phase 2.5: Initializing Volatility Provider...\n";
+$volProvider = new PhpCoupling\Infrastructure\GitVolatilityProvider(dirname($targetDir));
 
 // Phase 3: Analysis
 echo "Phase 3: Analyzing Coupling...\n";
@@ -67,9 +65,10 @@ foreach ($results as $result) {
     
     $targetClass = $result['target'];
     $targetFile = $classMap[$targetClass]->filePath ?? null;
-    $commitCount = $targetFile ? ($volatilityMap[$targetFile] ?? 0) : 0;
     
-    $v = \PhpCoupling\Domain\CouplingConfig::normalizeVolatility($commitCount);
+    // Get normalized volatility score directly from provider
+    $v = $targetFile ? $volProvider->getVolatility($targetFile) : 0.0;
+    
     $s = $result['strength'];
     $d = $result['distance'];
     
