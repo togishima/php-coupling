@@ -13,4 +13,5 @@ interface ScorerInterface
     public function calculateAlignment(float $strength, float $distance): float;
 
     public function calculateBalanceScore(float $strength, float $distance, float $volatility): float;
+    public function getGrade(float $score): string;
 }

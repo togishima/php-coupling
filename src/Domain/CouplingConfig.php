@@ -63,8 +63,8 @@ class CouplingConfig
         if ($rawDistance === 0) {
             return 0.25; // Same namespace
         }
-        if ($rawDistance <= 3) {
-            return 0.50; // Close
+        if ($rawDistance <= 4) {
+            return 0.50; // Close (e.g. cross-layer within same package)
         }
         return 1.00; // Far
     }

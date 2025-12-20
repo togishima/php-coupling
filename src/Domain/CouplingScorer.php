@@ -65,4 +65,9 @@ class CouplingScorer implements ScorerInterface
         
         return $alignment * $volatilityImpact;
     }
+
+    public function getGrade(float $score): string
+    {
+        return CouplingLevel::getGrade($score);
+    }
 }

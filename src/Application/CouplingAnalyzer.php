@@ -61,7 +61,7 @@ class CouplingAnalyzer
                 'strength' => $strength,
                 'volatility' => $volatility,
                 'balanceScore' => $balanceScore,
-                'grade' => \PhpCoupling\Domain\CouplingLevel::getGrade($balanceScore),
+                'grade' => $this->scorer->getGrade($balanceScore),
                 'isDisturbing' => ($strength >= \PhpCoupling\Domain\CouplingLevel::FUNCTIONAL && $distance >= 0.5),
             ];
         }
