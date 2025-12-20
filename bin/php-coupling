@@ -13,21 +13,29 @@ use Symfony\Component\Console\Application;
 
 $application = new Application('php-coupling', '1.1.0');
 
-// Component wiring at the composition root
-$factory = new DomainFactory();
-$fileSystem = new RecursiveFileSystem();
-$config = new \PhpCoupling\Domain\CouplingConfig();
-$scorer = new \PhpCoupling\Domain\CouplingScorer($config);
+// TRAP: specific worker mode to bypass single-command default behavior
+if (isset($argv[1]) && $argv[1] === 'worker') {
+    $workerCommand = new \PhpCoupling\Presentation\Cli\Command\WorkerCommand();
+    $application->addCommand($workerCommand);
+    // Do not use single command mode (true), so "worker" acts as the command name
+    $application->setDefaultCommand('worker');
+} else {
+    // Component wiring at the composition root
+    $factory = new DomainFactory();
+    $fileSystem = new RecursiveFileSystem();
+    $config = new \PhpCoupling\Domain\CouplingConfig();
+    $scorer = new \PhpCoupling\Domain\CouplingScorer($config);
 
-$service = new AnalysisService($factory, $fileSystem, $scorer);
-$reporterFactory = new \PhpCoupling\Presentation\ReporterFactory();
+    $service = new AnalysisService($factory, $fileSystem, $scorer);
+    $reporterFactory = new \PhpCoupling\Presentation\ReporterFactory();
 
-$handler = new \PhpCoupling\Presentation\Cli\AnalyzeCliHandler($service, $reporterFactory);
-$command = new \Symfony\Component\Console\Command\Command();
-$handler->configure($command);
-$command->setCode([$handler, 'handle']);
+    $handler = new \PhpCoupling\Presentation\Cli\AnalyzeCliHandler($service, $reporterFactory);
+    $command = new \Symfony\Component\Console\Command\Command();
+    $handler->configure($command);
+    $command->setCode([$handler, 'handle']);
 
-$application->addCommand($command);
-$application->setDefaultCommand('analyze', true);
+    $application->addCommand($command);
+    $application->setDefaultCommand('analyze', true);
+}
 
 $application->run();

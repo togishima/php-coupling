@@ -59,6 +59,19 @@ This ensures that a file modified 100 times five years ago but left untouched si
 - **Quality Gates**: CI fails if:
   - PHPStan reports any errors.
   - `php-coupling` overall score is below **0.80**.
+
+### PHAR Packaging (Phase 34)
+- **Tooling**: Integrated `humbug/box` for building the PHAR.
+- **Dependency Handling**: Downgraded `symfony/console` to `^7.0` to resolve conflicts with Box.
+- **Worker Architecture**: Refactored `ParserWorker.php` into `WorkerCommand` (`php-coupling worker`) to ensure parallel processing works correctly within the PHAR environment.
+- **How to Build**:
+  ```bash
+  vendor/bin/box compile
+  ```
+- **How to Run**:
+  ```bash
+  ./php-coupling.phar src
+  ```
   - Any **Critical (D/F)** architectural issues are found.
 
 ### Automated Verification

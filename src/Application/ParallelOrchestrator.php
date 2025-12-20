@@ -11,14 +11,13 @@ use PhpCoupling\Domain\RepositoryInterface;
 class ParallelOrchestrator
 {
     private int $workerCount;
-    private string $workerScript;
     private \PhpCoupling\Domain\DomainFactory $factory;
 
     public function __construct(\PhpCoupling\Domain\DomainFactory $factory, int $workerCount = 4)
     {
         $this->factory = $factory;
         $this->workerCount = $workerCount;
-        $this->workerScript = dirname(__DIR__) . '/Infrastructure/ParserWorker.php';
+        // No longer needed: $this->workerScript
     }
 
     /**
@@ -38,6 +37,14 @@ class ParallelOrchestrator
         $processes = [];
         $pipes = [];
 
+        // Determine the command to run the worker
+        // If we are running from a PHAR, argv[0] is the PHAR path.
+        // If we are running from source, argv[0] is bin/php-coupling.
+        $binary = PHP_BINARY;
+        $script = $_SERVER['argv'][0] ?? 'bin/php-coupling';
+        
+        $command = sprintf('%s %s worker', $binary, escapeshellarg($script));
+
         foreach ($chunks as $i => $chunk) {
             $descriptorspec = [
                 0 => ["pipe", "r"], // STDIN
@@ -45,7 +52,7 @@ class ParallelOrchestrator
                 2 => ["pipe", "w"]  // STDERR
             ];
 
-            $process = proc_open("php " . escapeshellarg($this->workerScript), $descriptorspec, $processPipes);
+            $process = proc_open($command, $descriptorspec, $processPipes);
 
             if (is_resource($process)) {
                 // Feed files to worker

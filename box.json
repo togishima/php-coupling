@@ -1,0 +1,28 @@
+{
+    "main": "bin/php-coupling",
+    "output": "php-coupling.phar",
+    "directories": [
+        "src"
+    ],
+    "finder": [
+        {
+            "notName": [
+                "*.md",
+                "*.dist",
+                "LICENSE",
+                "Makefile",
+                "phpunit.xml*",
+                "*.txt"
+            ],
+            "exclude": [
+                "Tests",
+                "tests",
+                "Test",
+                "test"
+            ],
+            "in": "vendor"
+        }
+    ],
+    "git-version": "package_version",
+    "banner": "PHP Coupling Analyzer\n(c) 2025 Konishiki"
+}
