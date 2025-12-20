@@ -36,7 +36,8 @@ class AnalyzeCliHandler
             ->addOption('format', 'f', InputOption::VALUE_REQUIRED, 'Output format (console, markdown)', 'console')
             ->addOption('workers', 'w', InputOption::VALUE_REQUIRED, 'Number of parallel worker processes', '4')
             ->addOption('threshold', 't', InputOption::VALUE_REQUIRED, 'Minimum required Overall Balance Score (0.0-1.0)')
-            ->addOption('fail-on-critical', null, InputOption::VALUE_NONE, 'Fail if any critical issues (D/F) are found');
+            ->addOption('fail-on-critical', null, InputOption::VALUE_NONE, 'Fail if any critical issues (D/F) are found')
+            ->addOption('show', 'S', InputOption::VALUE_REQUIRED, 'Filter output issues (all, warning, critical)', 'warning');
     }
 
     public function handle(InputInterface $input, OutputInterface $output): int
@@ -54,6 +55,7 @@ class AnalyzeCliHandler
 
         $format = $input->getOption('format');
         $shorten = $input->getOption('short');
+        $showFilter = $input->getOption('show');
 
         $request = new AnalysisRequest(
             $targetDir,
@@ -70,7 +72,8 @@ class AnalyzeCliHandler
             $io->note([
                 "Mode: " . ($request->useDisk ? "SQLite Disk" : "In-Memory"),
                 "Target: " . $request->targetDir,
-                "Workers: " . $request->workerCount
+                "Workers: " . $request->workerCount,
+                "Show: " . ucfirst($showFilter)
             ]);
             $io->text("🚀 Analyzing...");
         }
@@ -82,7 +85,16 @@ class AnalyzeCliHandler
         $reporter->printHeader();
 
         $groupedResults = [];
+        $filterGrades = match ($showFilter) {
+            'critical' => ['D', 'F'],
+            'warning' => ['C', 'D', 'F'],
+            default => ['A', 'B', 'C', 'D', 'F'], // 'all'
+        };
+
         foreach ($results as $res) {
+            if (!in_array($res['grade'], $filterGrades, true)) {
+                continue;
+            }
             $parts = explode('\\', $res['source']);
             $component = (count($parts) >= 2) ? $parts[1] : 'Root';
             $groupedResults[$component][] = $res;
