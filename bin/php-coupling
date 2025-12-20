@@ -24,6 +24,8 @@ $shorten = false;
 $format = 'console';
 $workerCount = 4;
 $targetDirArg = null;
+$threshold = null;
+$failOnCritical = false;
 
 for ($i = 1; $i < count($args); $i++) {
     $arg = $args[$i];
@@ -31,8 +33,12 @@ for ($i = 1; $i < count($args); $i++) {
         $useDisk = true;
     } elseif ($arg === '--short') {
         $shorten = true;
+    } elseif ($arg === '--fail-on-critical') {
+        $failOnCritical = true;
     } elseif (strpos($arg, '--format=') === 0) {
         $format = substr($arg, 9);
+    } elseif (strpos($arg, '--threshold=') === 0) {
+        $threshold = (float)substr($arg, 12);
     } elseif (strpos($arg, '--workers=') === 0) {
         $workerCount = (int)substr($arg, 10);
     } else {
@@ -149,4 +155,40 @@ $reporter->printMetrics($endTime - $startTime, memory_get_peak_usage(true) / 102
 
 if (file_exists($dbPath)) {
     unlink($dbPath);
+}
+
+// --- CI Checks ---
+$failed = false;
+$failureReasons = [];
+
+if ($threshold !== null && $avgBalance < $threshold) {
+    $failed = true;
+    $failureReasons[] = sprintf("Average Balance Score (%.2f) is below threshold (%.2f)", $avgBalance, $threshold);
+}
+
+if ($failOnCritical && $criticalIssues > 0) {
+    $failed = true;
+    $failureReasons[] = sprintf("Found %d Critical Issues (Grade D/F)", $criticalIssues);
+}
+
+if ($failed) {
+    if ($format !== 'markdown') {
+        echo "\033[0;31m" . str_repeat("-", 60) . "\033[0m\n";
+        echo "\033[1;31m✖ STATUS: FAILED\033[0m\n";
+        foreach ($failureReasons as $reason) {
+            echo " - $reason\n";
+        }
+        echo "\033[0;31m" . str_repeat("-", 60) . "\033[0m\n";
+    } else {
+        echo "\n> [!CAUTION]\n";
+        echo "> **STATUS: FAILED**\n";
+        foreach ($failureReasons as $reason) {
+            echo "> - $reason\n";
+        }
+    }
+    exit(1);
+}
+
+if ($format !== 'markdown' && ($threshold !== null || $failOnCritical)) {
+    echo "\033[1;32m✔ STATUS: SUCCESS\033[0m\n";
 }

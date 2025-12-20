@@ -125,6 +125,13 @@ Analysis results are now intuitively grouped by **top-level components** (namesp
 - **`--workers=N`**: Take full advantage of your multi-core CPU.
 - **`--disk`**: Analyze codebases of any size by offloading data to SQLite.
 
+### CI/CD Quality Gates
+The tool is now ready for professional CI/CD integration:
+- **`--threshold=N`**: Ensures the project maintains a minimum quality score.
+- **`--fail-on-critical`**: Blocks merging if severe structural violations (D/F) are detected.
+- **Non-zero Exit Codes**: Automatically fails pipeline jobs when architectural standards are not met.
+- **Markdown Reporting**: Generates clean, comment-ready artifacts for GitHub/GitLab.
+
 ## Final Architecture
 ```mermaid
 graph LR
@@ -137,21 +144,23 @@ graph LR
     W3 -- JSON --> Main
     
     Main --> Repo[(SQLite Repository)]
-    Main --> Reporter[ConsoleReporter]
+    Main --> Reporter[ReporterInterface]
+    Reporter -- implements --> Console[ConsoleReporter]
+    Reporter -- implements --> Markdown[MarkdownReporter]
 ```
 
 ## Results
-The parallel engine allows the tool to utilize all available CPU cores, and the Clean Architecture ensures the tool remains a Grade A example of software design.
+The parallel engine allows the tool to utilize all available CPU cores, the Clean Architecture ensures maintainability, and CI integration guarantees architectural quality over time.
 
 ## How to Run
 ```bash
 # Analyze project (Standard)
 bin/php-coupling src
 
-# Analyze with compact names
-bin/php-coupling src --short
+# Generate Markdown report for CI
+bin/php-coupling src --format=markdown > report.md
 
-# Large codebase with maximum parallelism
-bin/php-coupling /path/to/app --disk --workers=8
+# Enforce architectural standards in pipeline
+bin/php-coupling src --threshold=0.8 --fail-on-critical
 ```
 The analysis now accurately identifies **active coupling hotspots** by combining strong coupling, far distance, and recent volatility.

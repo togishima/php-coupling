@@ -39,6 +39,18 @@ bin/php-coupling path/to/src
 | `--disk` | Use SQLite Disk Repository (persistent mode) for massive projects (100k+ files). |
 | `--workers=N` | Customize the number of worker processes (default: 4). |
 | `--short` | Enable intelligent namespace abbreviation (P\I\ClassName) for compact reporting. |
+| `--format=markdown` | Output report in Markdown format (ideal for PR comments). |
+| `--threshold=N` | Set minimum Overall Balance Score (0.0-1.0). Fails CI if below this. |
+| `--fail-on-critical` | Exit with error code if any Critical Issues (D/F) are found. |
+
+## 🤖 CI Integration
+
+You can use `php-coupling` in your CI/CD pipelines to enforce architectural standards:
+
+```bash
+# Fail if overall score is below 0.8 OR if any D/F grades exist
+bin/php-coupling src --threshold=0.8 --fail-on-critical
+```
 
 ### Understanding the Output
 
