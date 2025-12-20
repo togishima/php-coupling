@@ -31,7 +31,8 @@ class CouplingScorerTest extends TestCase
         return [
             'same class' => ['App\Domain\User', 'App\Domain\User', 0],
             'same namespace' => ['App\Domain\User', 'App\Domain\Post', 2],
-            'different namespace depth' => ['App\Domain\User', 'App\Infrastructure\DB', 3], // App (1) + Domain (1) vs App (1) + Infrastructure (1) + DB (1) -> (2+3) - 2*1 = 3
+            'different namespace depth (depth 3 vs 3)' => ['App\Domain\User', 'App\Infrastructure\DB', 4], 
+            'different namespace depth (depth 2 vs 3)' => ['App\User', 'App\Domain\Post', 3],
             'completely different' => ['Foo\Bar', 'Baz\Qux', 4],
             'root namespace' => ['User', 'Post', 2],
         ];
