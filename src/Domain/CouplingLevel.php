@@ -9,14 +9,12 @@ namespace PhpCoupling\Domain;
  */
 final class CouplingLevel
 {
-    public const CONTRACT = 0.25;
-    public const MODEL = 0.50;
-    public const FUNCTIONAL = 0.75;
+    public const CONTRACT = 0.00;
+    public const MODEL = 0.25;
+    public const FUNCTIONAL = 0.50;
+    public const STRUCTURAL = 0.75;
+    public const HIGH_RISK = 0.90;
     public const INTRUSIVE = 1.00;
-    
-    // Kept for backward compatibility if needed, but not used in new logic
-    public const STRUCTURAL = 0.35; 
-    public const HIGH_RISK = 0.85;
 
     /**
      * @return array<string, string>

@@ -21,9 +21,10 @@ class ConsoleReporter
         echo str_repeat("-", 149) . "\n";
     }
 
-    public function printRow(array $res, float $volatility, float $balanceScore): void
+    public function printRow(array $res): void
     {
-        $grade = CouplingLevel::getGrade($balanceScore);
+        $balanceScore = $res['balanceScore'];
+        $grade = $res['grade'];
         
         $output = sprintf(
             "%-50s %-50s %-10s %5.2f %5.2f %5.2f %6.2f %-9s",
@@ -32,7 +33,7 @@ class ConsoleReporter
             $res['type'],
             $res['distance'],
             $res['strength'],
-            $volatility,
+            $res['volatility'],
             $balanceScore,
             $grade
         );
@@ -46,12 +47,12 @@ class ConsoleReporter
         }
     }
 
-    public function printSummary(int $count, float $totalBalance, int $significantIssues): void
+    public function printSummary(int $count, float $totalBalance, int $significantIssues, string $avgGrade): void
     {
         echo "\nAnalysis Complete.\n";
         if ($count > 0) {
             $avgBalance = $totalBalance / $count;
-            printf("Average Balance Score: %.2f (%s)\n", $avgBalance, CouplingLevel::getGrade($avgBalance));
+            printf("Average Balance Score: %.2f (%s)\n", $avgBalance, $avgGrade);
         } else {
             echo "No significant coupling issues found.\n";
         }

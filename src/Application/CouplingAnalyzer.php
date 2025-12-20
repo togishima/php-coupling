@@ -8,16 +8,22 @@ use PhpCoupling\Domain\ClassInfo;
 use PhpCoupling\Domain\Dependency;
 use PhpCoupling\Domain\ScorerInterface;
 use PhpCoupling\Domain\RepositoryInterface;
+use PhpCoupling\Domain\VolatilityProviderInterface;
 
 class CouplingAnalyzer
 {
     private RepositoryInterface $repository;
     private ScorerInterface $scorer;
+    private VolatilityProviderInterface $volatilityProvider;
 
-    public function __construct(RepositoryInterface $repository, ScorerInterface $scorer)
-    {
+    public function __construct(
+        RepositoryInterface $repository, 
+        ScorerInterface $scorer,
+        VolatilityProviderInterface $volatilityProvider
+    ) {
         $this->repository = $repository;
         $this->scorer = $scorer;
+        $this->volatilityProvider = $volatilityProvider;
     }
 
     public function analyze(): array
@@ -35,9 +41,16 @@ class CouplingAnalyzer
             // Resolve target class info
             $targetInfo = $classMap[$dependency->targetClass] ?? null;
 
-            // Calculate metrics via Scorer (distance is now normalized float)
+            // Calculate metrics via Scorer
             $distance = $this->scorer->calculateDistance($dependency->sourceClass, $dependency->targetClass);
             $strength = $this->scorer->calculateStrength($dependency, $targetInfo);
+            
+            // Volatility
+            $filePath = $targetInfo ? $targetInfo->filePath : '';
+            $volatility = $this->volatilityProvider->getVolatility($filePath);
+
+            // Balance Score (centralized calculation)
+            $balanceScore = $this->scorer->calculateBalanceScore($strength, $distance, $volatility);
 
             $results[] = [
                 'source' => $dependency->sourceClass,
@@ -46,6 +59,9 @@ class CouplingAnalyzer
                 'line' => $dependency->line,
                 'distance' => $distance,
                 'strength' => $strength,
+                'volatility' => $volatility,
+                'balanceScore' => $balanceScore,
+                'grade' => \PhpCoupling\Domain\CouplingLevel::getGrade($balanceScore),
                 'isDisturbing' => ($strength >= \PhpCoupling\Domain\CouplingLevel::FUNCTIONAL && $distance >= 0.5),
             ];
         }

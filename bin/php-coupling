@@ -10,6 +10,11 @@ $startTime = microtime(true);
 use PhpCoupling\Application\CouplingAnalyzer;
 use PhpCoupling\Application\ParallelOrchestrator;
 use PhpCoupling\Presentation\Cli\ConsoleReporter;
+use PhpCoupling\Infrastructure\GitVolatilityProvider;
+use PhpCoupling\Infrastructure\SqliteRepository;
+use PhpCoupling\Domain\DomainFactory;
+use PhpCoupling\Domain\CouplingConfig;
+use PhpCoupling\Domain\CouplingScorer;
 
 $args = $argv;
 $useDisk = false;
@@ -35,7 +40,7 @@ if (!$targetDir || !is_dir($targetDir)) {
 }
 
 $reporter = new ConsoleReporter();
-$factory = new \PhpCoupling\Domain\DomainFactory();
+$factory = new DomainFactory();
 $fileSystem = new \PhpCoupling\Infrastructure\RecursiveFileSystem();
 
 $dbPath = '.php-coupling.db';
@@ -47,7 +52,7 @@ if ($useDisk) {
     $pdo = new PDO('sqlite::memory:');
 }
 $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-$repository = new \PhpCoupling\Infrastructure\SqliteRepository($pdo, $factory);
+$repository = new SqliteRepository($pdo, $factory);
 
 if ($useDisk) {
     $repository->clear();
@@ -65,12 +70,12 @@ $depCount = count($repository->getDependencies());
 echo "Found $classCount classes and $depCount dependencies.\n";
 
 echo "Phase 2.5: Initializing Volatility Provider...\n";
-$volatilityProvider = new \PhpCoupling\Infrastructure\GitVolatilityProvider(dirname($targetDir));
+$volatilityProvider = new GitVolatilityProvider(dirname($targetDir));
 
 echo "Phase 3: Analyzing Coupling...\n";
-$config = new \PhpCoupling\Domain\CouplingConfig();
-$scorer = new \PhpCoupling\Domain\CouplingScorer($config);
-$analyzer = new CouplingAnalyzer($repository, $scorer);
+$config = new CouplingConfig();
+$scorer = new CouplingScorer($config);
+$analyzer = new CouplingAnalyzer($repository, $scorer, $volatilityProvider);
 $analysisResults = $analyzer->analyze();
 
 echo "\nResults:\n";
@@ -79,25 +84,20 @@ $reporter->printHeader();
 $totalBalance = 0;
 $count = 0;
 $significantIssues = 0;
-$classMap = $repository->getClassMap();
 
 foreach ($analysisResults as $res) {
     if (!$res['isDisturbing']) continue;
 
-    $classInfo = $classMap[$res['target']] ?? null;
-    $filePath = $classInfo ? $classInfo->filePath : '';
-    $volatility = $volatilityProvider->getVolatility($filePath);
-
-    $balanceScore = $scorer->calculateBalanceScore($res['distance'], $res['strength'], $volatility);
-    
-    $totalBalance += $balanceScore;
+    $totalBalance += $res['balanceScore'];
     $count++;
     $significantIssues++;
 
-    $reporter->printRow($res, $volatility, $balanceScore);
+    $reporter->printRow($res);
 }
 
-$reporter->printSummary($count, $totalBalance, $significantIssues);
+$avgBalance = $count > 0 ? $totalBalance / $count : 0.0;
+$avgGrade = \PhpCoupling\Domain\CouplingLevel::getGrade($avgBalance);
+$reporter->printSummary($count, $totalBalance, $significantIssues, $avgGrade);
 
 $endTime = microtime(true);
 $reporter->printMetrics($endTime - $startTime, memory_get_peak_usage(true) / 1024 / 1024);
