@@ -27,7 +27,7 @@ jobs:
         coverage: none
 
     - name: Install Dependencies (production only)
-      run: composer install --prefer-dist --no-progress --no-dev
+      run: composer install --prefer-dist --no-progress --no-dev --ignore-platform-req=php
 
     - name: Run Architecture Analysis (php-coupling)
       run: bin/php-coupling src --threshold=0.8 --fail-on-critical
