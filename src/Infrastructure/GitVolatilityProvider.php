@@ -10,6 +10,7 @@ class GitVolatilityProvider implements VolatilityProviderInterface
 {
     private string $baseDir;
     private float $highVolatilityThreshold = 10.0; // Weighted commits
+    private array $cache = [];
 
     public function __construct(string $baseDir)
     {
@@ -18,6 +19,10 @@ class GitVolatilityProvider implements VolatilityProviderInterface
 
     public function getVolatility(string $filePath): float
     {
+        if (isset($this->cache[$filePath])) {
+            return $this->cache[$filePath];
+        }
+
         if (!file_exists($filePath)) {
             return 0.0;
         }
@@ -47,6 +52,9 @@ class GitVolatilityProvider implements VolatilityProviderInterface
         }
 
         // Normalize: 1.0 if total weighted commits >= threshold
-        return min(1.0, $totalWeight / $this->highVolatilityThreshold);
+        $result = min(1.0, $totalWeight / $this->highVolatilityThreshold);
+        $this->cache[$filePath] = $result;
+
+        return $result;
     }
 }

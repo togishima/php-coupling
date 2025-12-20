@@ -5,18 +5,23 @@ declare(strict_types=1);
 
 require __DIR__ . '/../vendor/autoload.php';
 
+$startTime = microtime(true);
+
 use PhpCoupling\Collector\ClassMapCollector;
 use PhpCoupling\Collector\DependencyCollector;
 use PhpCoupling\Analyzer\CouplingAnalyzer;
 
 $args = $argv;
 $useDisk = false;
+$workerCount = 4;
 $targetDirArg = null;
 
-foreach ($args as $i => $arg) {
-    if ($i === 0) continue;
+for ($i = 1; $i < count($args); $i++) {
+    $arg = $args[$i];
     if ($arg === '--disk') {
         $useDisk = true;
+    } elseif (strpos($arg, '--workers=') === 0) {
+        $workerCount = (int)substr($arg, 10);
     } else {
         $targetDirArg = $arg;
     }
@@ -48,17 +53,14 @@ if ($useDisk) {
 
 echo "Analyzing $targetDir ...\n";
 
-echo "Phase 1: Building Class Map...\n";
-$classMapCollector = new ClassMapCollector($parser, $fileSystem, $traverser, $factory, $repository);
-$classMapCollector->collect($targetDir);
-$classCount = count($repository->getClassMap());
-echo "Found $classCount classes.\n";
+$files = $fileSystem->findPhpFiles($targetDir);
+echo "Phase 1 & 2: Parallel Analysis (Workers: $workerCount) ...\n";
+$orchestrator = new \PhpCoupling\Infrastructure\ParallelOrchestrator($workerCount);
+$orchestrator->run($files, $repository);
 
-echo "Phase 2: Extracting Dependencies...\n";
-$dependencyCollector = new DependencyCollector($parser, $fileSystem, $traverser, $factory, $repository);
-$dependencyCollector->collect($targetDir);
+$classCount = count($repository->getClassMap());
 $depCount = count($repository->getDependencies());
-echo "Found $depCount dependencies.\n";
+echo "Found $classCount classes and $depCount dependencies.\n";
 
 echo "Phase 2.5: Initializing Volatility Provider...\n";
 $volatilityProvider = new \PhpCoupling\Infrastructure\GitVolatilityProvider(dirname($targetDir));
@@ -128,6 +130,14 @@ if ($count > 0) {
     echo "No significant coupling issues found.\n";
 }
 echo "Found $significantIssues significant issues.\n";
+
+$endTime = microtime(true);
+$duration = $endTime - $startTime;
+$peakMemory = memory_get_peak_usage(true) / 1024 / 1024;
+
+echo "\nPerformance Metrics:\n";
+printf("Duration: %.2f seconds\n", $duration);
+printf("Peak Memory: %.2f MB\n", $peakMemory);
 
 if (file_exists($dbPath)) {
     unlink($dbPath);

@@ -1,0 +1,132 @@
+<?php
+
+declare(strict_types=1);
+
+namespace PhpCoupling\Infrastructure;
+
+use PhpCoupling\Domain\ClassInfo;
+use PhpCoupling\Domain\Dependency;
+use PhpCoupling\Domain\RepositoryInterface;
+
+class ParallelOrchestrator
+{
+    private int $workerCount;
+    private string $workerScript;
+
+    public function __construct(int $workerCount = 4)
+    {
+        $this->workerCount = $workerCount;
+        $this->workerScript = __DIR__ . '/ParserWorker.php';
+    }
+
+    public function run(array $files, RepositoryInterface $repository): void
+    {
+        if (empty($files)) {
+            return;
+        }
+
+        // Clamp worker count to the number of files if small
+        $count = min($this->workerCount, count($files));
+        $chunks = array_chunk($files, (int)ceil(count($files) / $count));
+
+        $processes = [];
+        $pipes = [];
+
+        foreach ($chunks as $i => $chunk) {
+            $descriptorspec = [
+                0 => ["pipe", "r"], // STDIN
+                1 => ["pipe", "w"], // STDOUT
+                2 => ["pipe", "w"]  // STDERR
+            ];
+
+            $process = proc_open("php " . escapeshellarg($this->workerScript), $descriptorspec, $processPipes);
+
+            if (is_resource($process)) {
+                // Feed files to worker
+                foreach ($chunk as $file) {
+                    fwrite($processPipes[0], $file . "\n");
+                }
+                fclose($processPipes[0]); // Close STDIN to signal worker to stop after processing files
+
+                stream_set_blocking($processPipes[1], false);
+                stream_set_blocking($processPipes[2], false);
+
+                $processes[$i] = $process;
+                $pipes[$i] = [
+                    'stdout' => $processPipes[1],
+                    'stderr' => $processPipes[2],
+                    'out_buffer' => ''
+                ];
+            }
+        }
+
+        // Read results back
+        while (!empty($processes)) {
+            $read = array_column($pipes, 'stdout');
+            $write = null;
+            $except = null;
+
+            if (stream_select($read, $write, $except, 1) > 0) {
+                foreach ($read as $stream) {
+                    $index = array_search($stream, array_column($pipes, 'stdout'));
+                    if ($index === false) continue;
+
+                    $realIndex = array_keys($pipes)[$index];
+                    $data = fread($stream, 8192);
+                    
+                    if ($data === false || ($data === '' && feof($stream))) {
+                        // Worker finished
+                        proc_close($processes[$realIndex]);
+                        unset($processes[$realIndex]);
+                        unset($pipes[$realIndex]);
+                        continue;
+                    }
+
+                    $pipes[$realIndex]['out_buffer'] .= $data;
+                    $this->processBuffer($pipes[$realIndex]['out_buffer'], $repository);
+                }
+            }
+
+            // Check if any process has exited but we missed it in stream_select
+            foreach ($processes as $i => $process) {
+                $status = proc_get_status($process);
+                if (!$status['running']) {
+                    // Final read
+                    $data = stream_get_contents($pipes[$i]['stdout']);
+                    $pipes[$i]['out_buffer'] .= $data;
+                    $this->processBuffer($pipes[$i]['out_buffer'], $repository, true);
+
+                    proc_close($process);
+                    unset($processes[$i]);
+                    unset($pipes[$i]);
+                }
+            }
+        }
+    }
+
+    private function processBuffer(string &$buffer, RepositoryInterface $repository, bool $force = false): void
+    {
+        $lines = explode("\n", $buffer);
+        if (!$force) {
+            $buffer = array_pop($lines); // Save partial line
+        } else {
+            $buffer = '';
+        }
+
+        foreach ($lines as $line) {
+            $line = trim($line);
+            if ($line === '') continue;
+
+            $payload = json_decode($line, true);
+            if ($payload && isset($payload['type'], $payload['data'])) {
+                if ($payload['type'] === 'class') {
+                    $d = $payload['data'];
+                    $repository->saveClass(new ClassInfo($d['name'], $d['filePath'], $d['type']));
+                } elseif ($payload['type'] === 'dependency') {
+                    $d = $payload['data'];
+                    $repository->saveDependency(new Dependency($d['sourceClass'], $d['targetClass'], $d['type'], (int)$d['line']));
+                }
+            }
+        }
+    }
+}

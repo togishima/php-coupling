@@ -56,6 +56,13 @@ For massive projects (100k+ files), use **Disk mode** to save memory by persistn
 bin/php-coupling path/to/src --disk
 ```
 
+### Parallel Analysis
+By default, the tool uses **4 worker processes** to parse files in parallel. You can customize the worker count for maximum performance:
+
+```bash
+bin/php-coupling path/to/src --workers=8
+```
+
 ### Understanding the Output
 
 | Column | Meaning |
