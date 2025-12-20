@@ -12,8 +12,7 @@ use PhpCoupling\Infrastructure\PhpParserAdapter;
 use PhpCoupling\Infrastructure\PhpParserTraverser;
 use PhpCoupling\Infrastructure\StreamRepository;
 use PhpCoupling\Infrastructure\SingleFileSystem;
-use PhpParser\NodeTraverser;
-use PhpParser\ParserFactory;
+
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -34,9 +33,8 @@ class WorkerCliHandler
         // Suppress Symfony output decorations, we need pure JSON lines
         $output->setVerbosity(OutputInterface::VERBOSITY_QUIET);
 
-        $parserFactory = new ParserFactory();
-        $parser = new PhpParserAdapter($parserFactory->createForNewestSupportedVersion());
-        $traverser = new PhpParserTraverser(new NodeTraverser());
+        $parser = PhpParserAdapter::createDefault();
+        $traverser = PhpParserTraverser::createDefault();
         $factory = new DomainFactory();
         $repo = new StreamRepository();
         $fileSystem = new SingleFileSystem();

@@ -16,6 +16,11 @@ class PhpParserTraverser implements AstTraverserInterface
         $this->traverser = $traverser;
     }
 
+    public static function createDefault(): self
+    {
+        return new self(new \PhpParser\NodeTraverser());
+    }
+
     /**
      * @param array<mixed> $nodes
      * @param array<\PhpParser\NodeVisitor> $visitors

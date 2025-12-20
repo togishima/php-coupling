@@ -17,6 +17,12 @@ class PhpParserAdapter implements ParserInterface
         $this->parser = $parser;
     }
 
+    public static function createDefault(): self
+    {
+        $factory = new \PhpParser\ParserFactory();
+        return new self($factory->createForNewestSupportedVersion());
+    }
+
     /**
      * @return array<mixed>
      */
