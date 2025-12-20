@@ -45,7 +45,7 @@ class DependencyCollector
             }
             $stmts = $this->parser->parse($code);
 
-            if ($stmts === null) {
+            if ($stmts === []) {
                 return;
             }
 

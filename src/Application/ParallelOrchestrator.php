@@ -26,7 +26,7 @@ class ParallelOrchestrator
      */
     public function run(array $files, RepositoryInterface $repository): void
     {
-        if (empty($files)) {
+        if ($files === []) {
             return;
         }
 
@@ -67,7 +67,7 @@ class ParallelOrchestrator
         }
 
         // Read results back
-        while (!empty($processes)) {
+        while ($processes !== []) {
             $read = array_column($pipes, 'stdout');
             $write = null;
             $except = null;

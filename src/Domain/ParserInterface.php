@@ -10,5 +10,8 @@ interface ParserInterface
      * @param string $code
      * @return array|\PhpParser\Node[]|null
      */
-    public function parse(string $code): ?array;
+    /**
+     * @return array<mixed>
+     */
+    public function parse(string $code): array;
 }

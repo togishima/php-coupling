@@ -116,9 +116,9 @@ class DependencyVisitor implements NodeVisitor
     }
 
     /**
-     * @param mixed $type
+     * @param Node|null $type
      */
-    private function getTypeName($type): ?string
+    private function getTypeName(?Node $type): ?string
     {
         if ($type instanceof Node\Name) {
             return $type->toString();

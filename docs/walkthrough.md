@@ -51,7 +51,11 @@ This ensures that a file modified 100 times five years ago but left untouched si
 ### CI Integration and Strict Typing (Phase 31)
 - **GitHub Actions**: Added `.github/workflows/ci.yml` to run automated checks on every push.
 - **PHPStan Analysis**: Integrated PHPStan at **Level 8** for strict static analysis.
-- **Strict Typing Enforced**: All `in_array` calls now use strict comparison (`true`) to prevent type-juggling bugs.
+- **Strict Typing Enforced**:
+  - All `in_array` calls use strict comparison (`true`).
+  - Refactored `mixed` parameters to specific `Node` types in `DependencyVisitor`.
+  - Enforced strict `array` return types in `ParserInterface` (removing nullables).
+  - Replaced `empty($array)` with strict `$array === []` checks.
 - **Quality Gates**: CI fails if:
   - PHPStan reports any errors.
   - `php-coupling` overall score is below **0.80**.
