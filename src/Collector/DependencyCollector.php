@@ -20,9 +20,9 @@ class DependencyCollector
     /** @var Dependency[] */
     private array $dependencies = [];
 
-    public function __construct()
+    public function __construct(Parser $parser)
     {
-        $this->parser = (new ParserFactory())->createForNewestSupportedVersion();
+        $this->parser = $parser;
     }
 
     /**

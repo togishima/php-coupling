@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace PhpCoupling\Domain;
 
-class CouplingScorer
+class CouplingScorer implements ScorerInterface
 {
     public function calculateStrength(Dependency $dependency, ?ClassInfo $targetInfo): int
     {

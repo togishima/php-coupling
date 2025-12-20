@@ -16,15 +16,18 @@ if (!is_dir($targetDir)) {
 
 echo "Analyzing $targetDir ...\n";
 
+$parserFactory = new PhpParser\ParserFactory();
+$parser = $parserFactory->createForNewestSupportedVersion();
+
 // Phase 1: Class Map
 echo "Phase 1: Building Class Map...\n";
-$mapCollector = new ClassMapCollector();
+$mapCollector = new ClassMapCollector($parser);
 $classMap = $mapCollector->collect($targetDir);
 echo "Found " . count($classMap) . " classes.\n";
 
 // Phase 2: Dependencies
 echo "Phase 2: Extracting Dependencies...\n";
-$depCollector = new DependencyCollector();
+$depCollector = new DependencyCollector($parser);
 $dependencies = $depCollector->collect($targetDir);
 echo "Found " . count($dependencies) . " dependencies.\n";
 
@@ -36,44 +39,55 @@ echo "Volatility calculated for " . count($volatilityMap) . " files.\n";
 
 // Phase 3: Analysis
 echo "Phase 3: Analyzing Coupling...\n";
-$analyzer = new CouplingAnalyzer($classMap);
+$scorer = new PhpCoupling\Domain\CouplingScorer();
+$analyzer = new CouplingAnalyzer($classMap, $scorer);
 $results = $analyzer->analyze($dependencies);
 
 // Report
 echo "\nResults:\n";
-echo sprintf("%-50s %-50s %-10s %-5s %-5s %-5s\n", "Source", "Target", "Type", "Dst", "Str", "Vol");
-echo str_repeat("-", 140) . "\n";
+// ANSI Colors
+$red = "\033[0;31m";
+$yellow = "\033[1;33m";
+$cyan = "\033[0;36m";
+$reset = "\033[0m";
+
+echo sprintf("%-50s %-50s %-10s %-5s %-5s %-5s %-6s\n", "Source", "Target", "Type", "Dst", "Str", "Vol", "Risk");
+echo str_repeat("-", 150) . "\n";
 
 $disturbingCount = 0;
 
 foreach ($results as $result) {
-    if ($result['strength'] == 0 && $result['distance'] == 0) continue; // Skip noise
+    if ($result['strength'] == 0 && $result['distance'] == 0) continue;
     
-    // Lookup target file volatility
     $targetClass = $result['target'];
     $targetFile = $classMap[$targetClass]->filePath ?? null;
     $targetVol = $targetFile ? ($volatilityMap[$targetFile] ?? 0) : 0;
+    
+    // Risk Score: S * D * (1 + V/10) - just a heuristic
+    $risk = $result['strength'] * $result['distance'] * (1 + ($targetVol / 10));
 
-    $line = sprintf(
-        "%-50s %-50s %-10s %-5d %-5d %-5d",
+    $output = sprintf(
+        "%-50s %-50s %-10s %-5d %-5d %-5d %-6.1f",
         substr($result['source'], 0, 50),
         substr($result['target'], 0, 50),
         $result['type'],
         $result['distance'],
         $result['strength'],
-        $targetVol
+        $targetVol,
+        $risk
     );
     
-    if ($result['isDisturbing']) {
-         $line .= " [WARNING]";
-         if ($targetVol > 5) {
-             $line .= " [HIGH_VOLATILITY]";
-         }
+    $isWarning = $result['isDisturbing'] || $risk > 20;
+
+    if ($isWarning) {
+        $color = ($risk > 30) ? $red : $yellow;
+        $label = ($risk > 30) ? " [CRITICAL]" : " [WARNING]";
+        echo $color . $output . $label . $reset . "\n";
         $disturbingCount++;
+    } else {
+        echo $output . "\n";
     }
-    
-    echo $line . "\n";
 }
 
 echo "\nAnalysis Complete.\n";
-echo "Found $disturbingCount disturbing couplings.\n";
+echo "Found $disturbingCount significant couplings.\n";

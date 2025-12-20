@@ -21,9 +21,9 @@ class ClassMapCollector
     /** @var array<string, ClassInfo> */
     private array $classMap = [];
 
-    public function __construct()
+    public function __construct(Parser $parser)
     {
-        $this->parser = (new ParserFactory())->createForNewestSupportedVersion();
+        $this->parser = $parser;
     }
 
     public function collect(string $directory): array
