@@ -32,12 +32,15 @@ docker run --rm -v $(pwd):/app ghcr.io/togishima/php-coupling:latest src
 
 Requirements: **PHP 8.1+**
 
-### Via Composer (Recommended)
+
+### Via Composer (Recommended for development)
 
 ```bash
-composer require togishima/php-coupling
+composer require --dev togishima/php-coupling
 vendor/bin/php-coupling src
 ```
+
+> **Note:** This tool is intended for development and CI use. Install with `--dev` to avoid including it in production dependencies.
 
 ### Via PHAR (Single Binary)
 Download the latest `php-coupling.phar` from [Releases](https://github.com/togishima/php-coupling/releases).
@@ -46,11 +49,6 @@ Download the latest `php-coupling.phar` from [Releases](https://github.com/togis
 chmod +x php-coupling.phar
 ./php-coupling.phar src
 ```
-## 📦 Packagistへの公開・連携
-
-1. [Packagist](https://packagist.org/packages/submit) にアクセスし、GitHubリポジトリURL（例: https://github.com/togishima/php-coupling）を入力して登録します。
-2. GitHubアカウントでOAuth連携すると、タグpush時に自動でPackagistが更新されます。
-3. バッジやインストール例は上記の通りです。
 
 ## 📊 Usage
 
