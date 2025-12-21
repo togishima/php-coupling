@@ -43,9 +43,10 @@ vendor/bin/php-coupling src
 > **Note:** This tool is intended for development and CI use. Install with `--dev` to avoid including it in production dependencies.
 
 ### Via PHAR (Single Binary)
-Download the latest `php-coupling.phar` from [Releases](https://github.com/togishima/php-coupling/releases).
+Download and run the latest PHAR:
 
 ```bash
+curl -sSL https://github.com/togishima/php-coupling/releases/latest/download/php-coupling.phar -o php-coupling.phar
 chmod +x php-coupling.phar
 ./php-coupling.phar src
 ```
