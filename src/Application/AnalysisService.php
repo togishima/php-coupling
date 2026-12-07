@@ -50,7 +50,7 @@ class AnalysisService
         $orchestrator = new ParallelOrchestrator($this->factory, $request->workerCount);
         $orchestrator->run($files, $repository);
 
-        $volatilityProvider = new GitVolatilityProvider(dirname($request->targetDir));
+        $volatilityProvider = new GitVolatilityProvider($request->targetDir);
         $analyzer = new CouplingAnalyzer($repository, $this->scorer, $volatilityProvider);
 
         // Calculate summary metrics centrally, consuming the analyzer's

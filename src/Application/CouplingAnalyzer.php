@@ -51,8 +51,11 @@ class CouplingAnalyzer
             $strength = $this->scorer->calculateStrength($dependency, $targetInfo);
             $distance = $this->scorer->calculateDistance($dependency->sourceClass, $dependency->targetClass, $isExternal);
             
-            // Volatility
-            $volatility = $this->volatilityProvider->getVolatility($dependency->targetClass);
+            // Volatility of the file that declares the target. A class outside
+            // the analyzed tree has no file here, so its history is unknown.
+            $volatility = $targetInfo === null
+                ? 0.0
+                : $this->volatilityProvider->getVolatility($targetInfo->filePath);
 
             // Balance Score (centralized calculation)
             $balanceScore = $this->scorer->calculateBalanceScore($strength, $distance, $volatility);
