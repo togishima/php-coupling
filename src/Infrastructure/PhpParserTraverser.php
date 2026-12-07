@@ -32,6 +32,14 @@ class PhpParserTraverser implements AstTraverserInterface
             $this->traverser->addVisitor($visitor);
         }
 
-        return $this->traverser->traverse($nodes);
+        // The traverser is shared across files. Visitors left registered
+        // would run again on every later file and emit duplicate results.
+        try {
+            return $this->traverser->traverse($nodes);
+        } finally {
+            foreach ($visitors as $visitor) {
+                $this->traverser->removeVisitor($visitor);
+            }
+        }
     }
 }
