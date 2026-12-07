@@ -36,6 +36,7 @@ class ParallelOrchestrator
 
         $processes = [];
         $pipes = [];
+        $listFiles = [];
 
         // Determine the command to run the worker
         // If we are running from a PHAR, argv[0] is the PHAR path.
@@ -46,8 +47,19 @@ class ParallelOrchestrator
         $command = sprintf('%s %s worker', $binary, escapeshellarg($script));
 
         foreach ($chunks as $i => $chunk) {
+            // The file list is handed over as a file, not written into a
+            // pipe. A list larger than the pipe buffer would block here while
+            // the worker blocks on its own full output pipe, which nobody
+            // reads until every worker has been started.
+            $listFile = tempnam(sys_get_temp_dir(), 'php-coupling-files');
+            if ($listFile === false) {
+                throw new \RuntimeException('Could not create a temporary file for the worker file list');
+            }
+            file_put_contents($listFile, implode("\n", $chunk) . "\n");
+            $listFiles[] = $listFile;
+
             $descriptorspec = [
-                0 => ["pipe", "r"], // STDIN
+                0 => ["file", $listFile, "r"], // STDIN
                 1 => ["pipe", "w"], // STDOUT
                 2 => ["pipe", "w"]  // STDERR
             ];
@@ -55,12 +67,6 @@ class ParallelOrchestrator
             $process = proc_open($command, $descriptorspec, $processPipes);
 
             if (is_resource($process)) {
-                // Feed files to worker
-                foreach ($chunk as $file) {
-                    fwrite($processPipes[0], $file . "\n");
-                }
-                fclose($processPipes[0]); // Close STDIN to signal worker to stop after processing files
-
                 stream_set_blocking($processPipes[1], false);
                 stream_set_blocking($processPipes[2], false);
 
@@ -116,6 +122,10 @@ class ParallelOrchestrator
                     unset($pipes[$i]);
                 }
             }
+        }
+
+        foreach ($listFiles as $listFile) {
+            @unlink($listFile);
         }
     }
 
