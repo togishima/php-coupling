@@ -59,10 +59,8 @@ class SqliteRepository implements RepositoryInterface
         if ($stmt === false) {
             return [];
         }
-        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
-        
         $map = [];
-        foreach ($rows as $row) {
+        while ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
             $map[$row['name']] = $this->factory->createClassInfo($row['name'], $row['file_path'], $row['type']);
         }
         return $map;
@@ -70,17 +68,18 @@ class SqliteRepository implements RepositoryInterface
 
     public function getDependencies(): array
     {
+        return iterator_to_array($this->iterateDependencies(), false);
+    }
+
+    public function iterateDependencies(): iterable
+    {
         $stmt = $this->pdo->query('SELECT source, target, type, line FROM dependencies');
         if ($stmt === false) {
-            return [];
+            return;
         }
-        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
-        
-        $dependencies = [];
-        foreach ($rows as $row) {
-            $dependencies[] = $this->factory->createDependency($row['source'], $row['target'], $row['type'], (int)$row['line']);
+        while ($row = $stmt->fetch(\PDO::FETCH_ASSOC)) {
+            yield $this->factory->createDependency($row['source'], $row['target'], $row['type'], (int)$row['line']);
         }
-        return $dependencies;
     }
 
     public function clear(): void

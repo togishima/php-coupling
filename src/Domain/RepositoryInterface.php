@@ -20,5 +20,13 @@ interface RepositoryInterface
      */
     public function getDependencies(): array;
 
+    /**
+     * Stream dependencies one at a time, in the same order as
+     * getDependencies(), without materializing the full list.
+     *
+     * @return iterable<Dependency>
+     */
+    public function iterateDependencies(): iterable;
+
     public function clear(): void;
 }

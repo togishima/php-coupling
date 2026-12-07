@@ -36,6 +36,11 @@ class InMemoryRepository implements RepositoryInterface
         return $this->dependencies;
     }
 
+    public function iterateDependencies(): iterable
+    {
+        yield from $this->dependencies;
+    }
+
     public function clear(): void
     {
         $this->classMap = [];

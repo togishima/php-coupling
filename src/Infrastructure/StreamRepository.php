@@ -22,5 +22,6 @@ class StreamRepository implements RepositoryInterface
 
     public function getClassMap(): array { return []; }
     public function getDependencies(): array { return []; }
+    public function iterateDependencies(): iterable { return []; }
     public function clear(): void {}
 }
