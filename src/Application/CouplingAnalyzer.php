@@ -27,15 +27,17 @@ class CouplingAnalyzer
     }
 
     /**
-     * @return array<int, array<string, mixed>>
+     * Score dependencies one at a time, yielding each result row as soon as
+     * it is computed. Neither the full dependency list nor the full result
+     * list is ever materialized by this method.
+     *
+     * @return \Generator<int, array<string, mixed>>
      */
-    public function analyze(): array
+    public function analyze(): \Generator
     {
-        $results = [];
         $classMap = $this->repository->getClassMap();
-        $dependencies = $this->repository->getDependencies();
 
-        foreach ($dependencies as $dependency) {
+        foreach ($this->repository->iterateDependencies() as $dependency) {
             // Self dependency ignored
             if ($dependency->sourceClass === $dependency->targetClass) {
                 continue;
@@ -55,7 +57,7 @@ class CouplingAnalyzer
             // Balance Score (centralized calculation)
             $balanceScore = $this->scorer->calculateBalanceScore($strength, $distance, $volatility);
 
-            $results[] = [
+            yield [
                 'source' => $dependency->sourceClass,
                 'target' => $dependency->targetClass,
                 'type' => $dependency->type,
@@ -68,7 +70,5 @@ class CouplingAnalyzer
                 'isDisturbing' => ($strength >= \PhpCoupling\Domain\CouplingLevel::FUNCTIONAL && $distance >= 0.5),
             ];
         }
-
-        return $results;
     }
 }

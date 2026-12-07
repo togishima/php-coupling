@@ -52,9 +52,11 @@ class AnalysisService
 
         $volatilityProvider = new GitVolatilityProvider(dirname($request->targetDir));
         $analyzer = new CouplingAnalyzer($repository, $this->scorer, $volatilityProvider);
-        $results = $analyzer->analyze();
 
-        // Calculate summary metrics centrally
+        // Calculate summary metrics centrally, consuming the analyzer's
+        // result stream once. Only disturbing rows are retained (they are
+        // what the presentation layer prints); everything else is folded
+        // into the aggregates below and discarded.
         $totalBalance = 0;
         $count = 0;
         $criticalIssues = 0;
@@ -62,7 +64,7 @@ class AnalysisService
         $gradeCounts = ['A' => 0, 'B' => 0, 'C' => 0, 'D' => 0, 'F' => 0];
 
         $disturbingResults = [];
-        foreach ($results as $res) {
+        foreach ($analyzer->analyze() as $res) {
             if (!$res['isDisturbing']) continue;
 
             $totalBalance += $res['balanceScore'];
